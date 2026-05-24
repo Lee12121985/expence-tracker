@@ -1,0 +1,14 @@
+{
+  "name": "expence-tracker",
+  "private": true,
+  "workspaces": [
+    "apps/mobile"
+  ],
+  "scripts": {
+    "mobile": "npm run start --workspace=apps/mobile",
+    "mobile:android": "npm run android --workspace=apps/mobile",
+    "mobile:tunnel": "npm run start:go:tunnel --workspace=apps/mobile",
+    "api:generate": "npm run generate:api --workspace=apps/mobile",
+    "backend": "cd backend && uvicorn app.main:app --reload --host 0.0.0.0 --port 8000"
+  }
+}

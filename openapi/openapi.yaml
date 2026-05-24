@@ -1,0 +1,734 @@
+openapi: 3.1.0
+info:
+  title: Expense Tracker API
+  version: 1.0.0
+  description: API for syncing SMS-parsed transactions and AI categorization
+
+servers:
+  - url: http://localhost:8000
+    description: Local development
+
+security:
+  - UserIdHeader: []
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      operationId: healthCheck
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /v1/transactions/sync:
+    post:
+      summary: Bulk sync transactions from mobile
+      operationId: syncTransactions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SyncRequest"
+      responses:
+        "200":
+          description: Sync result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /v1/transactions:
+    get:
+      summary: List transactions by date range
+      operationId: listTransactions
+      parameters:
+        - $ref: "#/components/parameters/fromDate"
+        - $ref: "#/components/parameters/toDate"
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: needs_review
+          in: query
+          schema:
+            type: boolean
+        - name: classification
+          in: query
+          schema:
+            $ref: "#/components/schemas/Classification"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 100
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Transaction list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionListResponse"
+
+  /v1/transactions/{transaction_id}:
+    get:
+      summary: Get transaction detail
+      operationId: getTransaction
+      parameters:
+        - $ref: "#/components/parameters/transactionId"
+      responses:
+        "200":
+          description: Transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      summary: Update transaction (category override)
+      operationId: patchTransaction
+      parameters:
+        - $ref: "#/components/parameters/transactionId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionPatch"
+      responses:
+        "200":
+          description: Updated transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      summary: Delete a transaction
+      operationId: deleteTransaction
+      parameters:
+        - $ref: "#/components/parameters/transactionId"
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/transactions/manual:
+    post:
+      summary: Create a manual expense or income entry
+      operationId: createManualTransaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ManualTransactionRequest"
+      responses:
+        "201":
+          description: Created transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /v1/transactions/recategorize:
+    post:
+      summary: Re-run AI categorization on selected transactions
+      operationId: recategorizeTransactions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecategorizeRequest"
+      responses:
+        "200":
+          description: Recategorization result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecategorizeResponse"
+
+  /v1/summary:
+    get:
+      summary: Expense summary by category for a period
+      operationId: getSummary
+      parameters:
+        - $ref: "#/components/parameters/fromDate"
+        - $ref: "#/components/parameters/toDate"
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SummaryResponse"
+
+  /v1/summary/timeseries:
+    get:
+      summary: Expense totals over time for charts
+      operationId: getTimeseries
+      parameters:
+        - $ref: "#/components/parameters/fromDate"
+        - $ref: "#/components/parameters/toDate"
+        - name: granularity
+          in: query
+          schema:
+            type: string
+            enum: [day, week]
+            default: day
+      responses:
+        "200":
+          description: Timeseries data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimeseriesResponse"
+
+  /v1/reports/monthly:
+    get:
+      summary: Monthly expense report
+      operationId: getMonthlyReport
+      parameters:
+        - name: year
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: month
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 12
+      responses:
+        "200":
+          description: Monthly report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MonthlyReportResponse"
+
+  /v1/agents/invoke:
+    post:
+      summary: Invoke an intelligent agent
+      operationId: invokeAgent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentInvokeRequest"
+      responses:
+        "200":
+          description: Agent result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentInvokeResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /v1/reminders:
+    get:
+      summary: List reminders
+      operationId: listReminders
+      responses:
+        "200":
+          description: Reminder list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReminderListResponse"
+    post:
+      summary: Create a reminder
+      operationId: createReminder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReminderCreate"
+      responses:
+        "201":
+          description: Created reminder
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reminder"
+
+  /v1/reminders/{reminder_id}:
+    delete:
+      summary: Delete a reminder
+      operationId: deleteReminder
+      parameters:
+        - name: reminder_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+components:
+  securitySchemes:
+    UserIdHeader:
+      type: apiKey
+      in: header
+      name: X-User-Id
+
+  parameters:
+    transactionId:
+      name: transaction_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    fromDate:
+      name: from
+      in: query
+      required: true
+      schema:
+        type: string
+        format: date
+    toDate:
+      name: to
+      in: query
+      required: true
+      schema:
+        type: string
+        format: date
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          example: ok
+
+    Error:
+      type: object
+      required: [detail]
+      properties:
+        detail:
+          type: string
+
+    ParseStatus:
+      type: string
+      enum: [success, partial, failed, manual]
+
+    TransactionType:
+      type: string
+      enum: [debit, credit, unknown]
+
+    Classification:
+      type: string
+      enum: [expense, salary, transfer, refund, emi, investment]
+
+    SyncTransactionItem:
+      type: object
+      required:
+        - external_id
+        - amount
+        - currency
+        - transaction_type
+        - occurred_at
+        - parse_status
+      properties:
+        external_id:
+          type: string
+          description: Client-side dedupe hash
+        amount:
+          type: number
+          format: double
+        currency:
+          type: string
+          default: INR
+        transaction_type:
+          $ref: "#/components/schemas/TransactionType"
+        merchant_hint:
+          type: string
+        sms_excerpt:
+          type: string
+          maxLength: 500
+        sender:
+          type: string
+        occurred_at:
+          type: string
+          format: date-time
+        parse_status:
+          $ref: "#/components/schemas/ParseStatus"
+        balance:
+          type: number
+          format: double
+
+    SyncRequest:
+      type: object
+      required: [transactions]
+      properties:
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SyncTransactionItem"
+
+    SyncResponse:
+      type: object
+      required: [created, updated, categorized]
+      properties:
+        created:
+          type: integer
+        updated:
+          type: integer
+        categorized:
+          type: integer
+
+    Transaction:
+      type: object
+      required:
+        - id
+        - external_id
+        - amount
+        - currency
+        - transaction_type
+        - occurred_at
+        - parse_status
+        - is_expense
+        - needs_review
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        external_id:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        transaction_type:
+          $ref: "#/components/schemas/TransactionType"
+        merchant_hint:
+          type: string
+        normalized_merchant:
+          type: string
+        sms_excerpt:
+          type: string
+        sender:
+          type: string
+        occurred_at:
+          type: string
+          format: date-time
+        parse_status:
+          $ref: "#/components/schemas/ParseStatus"
+        classification:
+          $ref: "#/components/schemas/Classification"
+        category:
+          type: string
+        subcategory:
+          type: string
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        is_expense:
+          type: boolean
+        needs_review:
+          type: boolean
+        user_category_override:
+          type: string
+        balance:
+          type: number
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    TransactionListResponse:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+        total:
+          type: integer
+
+    TransactionPatch:
+      type: object
+      properties:
+        category:
+          type: string
+        subcategory:
+          type: string
+        classification:
+          $ref: "#/components/schemas/Classification"
+        is_expense:
+          type: boolean
+        user_category_override:
+          type: string
+
+    RecategorizeRequest:
+      type: object
+      required: [transaction_ids]
+      properties:
+        transaction_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    RecategorizeResponse:
+      type: object
+      required: [updated]
+      properties:
+        updated:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+
+    CategorySummary:
+      type: object
+      required: [category, total, count]
+      properties:
+        category:
+          type: string
+        total:
+          type: number
+        count:
+          type: integer
+
+    SummaryResponse:
+      type: object
+      required: [from, to, total_expenses, by_category]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        total_expenses:
+          type: number
+        total_income:
+          type: number
+        net_balance:
+          type: number
+        expense_change_pct:
+          type: number
+          description: Percent change vs prior period of same length
+        transaction_count:
+          type: integer
+        by_category:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategorySummary"
+
+    ManualTransactionRequest:
+      type: object
+      required: [title, amount, transaction_type]
+      properties:
+        title:
+          type: string
+        amount:
+          type: number
+          format: double
+        category:
+          type: string
+        classification:
+          $ref: "#/components/schemas/Classification"
+        note:
+          type: string
+        occurred_at:
+          type: string
+          format: date-time
+        currency:
+          type: string
+          default: INR
+
+    TimeseriesPoint:
+      type: object
+      required: [period, total]
+      properties:
+        period:
+          type: string
+        total:
+          type: number
+        count:
+          type: integer
+
+    TimeseriesResponse:
+      type: object
+      required: [from, to, granularity, points]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        granularity:
+          type: string
+          enum: [day, week]
+        points:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimeseriesPoint"
+
+    MerchantSummary:
+      type: object
+      required: [merchant, total, count]
+      properties:
+        merchant:
+          type: string
+        total:
+          type: number
+        count:
+          type: integer
+
+    MonthlyReportResponse:
+      type: object
+      required: [year, month, total_expenses, total_income, net_balance, by_category]
+      properties:
+        year:
+          type: integer
+        month:
+          type: integer
+        total_expenses:
+          type: number
+        total_income:
+          type: number
+        net_balance:
+          type: number
+        by_category:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategorySummary"
+        top_merchants:
+          type: array
+          items:
+            $ref: "#/components/schemas/MerchantSummary"
+
+    AgentId:
+      type: string
+      enum:
+        - expense_brain
+        - speak_track
+        - budget_predictor
+        - reminder_bot
+        - receipt_vision
+        - money_mind
+        - spend_guard
+        - sync_master
+
+    AgentInvokeRequest:
+      type: object
+      required: [agent, payload]
+      properties:
+        agent:
+          $ref: "#/components/schemas/AgentId"
+        payload:
+          type: object
+          additionalProperties: true
+
+    AgentInvokeResponse:
+      type: object
+      required: [agent, result]
+      properties:
+        agent:
+          $ref: "#/components/schemas/AgentId"
+        result:
+          type: object
+          additionalProperties: true
+
+    Reminder:
+      type: object
+      required: [id, title, due_at, enabled]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        amount:
+          type: number
+        due_at:
+          type: string
+          format: date-time
+        recurrence:
+          type: string
+        category:
+          type: string
+        enabled:
+          type: boolean
+
+    ReminderCreate:
+      type: object
+      required: [title, due_at]
+      properties:
+        title:
+          type: string
+        amount:
+          type: number
+        due_at:
+          type: string
+          format: date-time
+        recurrence:
+          type: string
+        category:
+          type: string
+        enabled:
+          type: boolean
+          default: true
+
+    ReminderListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reminder"
