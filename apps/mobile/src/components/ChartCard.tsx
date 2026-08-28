@@ -1,29 +1,14 @@
-import { Dimensions, StyleSheet, Text, View } from 'react-native';
-import { BarChart, PieChart } from 'react-native-chart-kit';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/theme/theme';
 
-const chartWidth = Dimensions.get('window').width - 32;
-
-const chartConfig = {
-  backgroundColor: colors.card,
-  backgroundGradientFrom: colors.card,
-  backgroundGradientTo: colors.card,
-  decimalPlaces: 0,
-  color: (opacity = 1) => `rgba(0, 184, 148, ${opacity})`,
-  labelColor: () => colors.textMuted,
-  propsForBackgroundLines: { stroke: colors.border },
-};
-
 const PIE_COLORS = [
-  '#00b894',
-  '#ff6384',
-  '#36a2eb',
-  '#ffce56',
-  '#9966ff',
-  '#ff9f40',
-  '#4bc0c0',
-  '#c9cbcf',
+  '#6C5CE7',
+  '#FFAC5A',
+  '#22D3EE',
+  '#10B981',
+  '#885CF6',
+  '#64748B',
 ];
 
 interface PieProps {
@@ -32,27 +17,27 @@ interface PieProps {
 }
 
 export function PieChartCard({ title, data }: PieProps) {
-  if (data.length === 0) {
-    return (
-      <View style={styles.card}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.empty}>No data for this period</Text>
-      </View>
-    );
-  }
+  const max = Math.max(1, ...data.map((d) => d.population));
   return (
     <View style={styles.card}>
       <Text style={styles.title}>{title}</Text>
-      <PieChart
-        data={data}
-        width={chartWidth}
-        height={200}
-        chartConfig={chartConfig}
-        accessor="population"
-        backgroundColor="transparent"
-        paddingLeft="8"
-        absolute
-      />
+      {data.length === 0 ? (
+        <Text style={styles.empty}>No data for this period</Text>
+      ) : (
+        data.map((d) => (
+          <View key={d.name} style={styles.barRow}>
+            <Text style={styles.cat}>{d.name}</Text>
+            <View style={styles.track}>
+              <View
+                style={[
+                  styles.fill,
+                  { width: `${(d.population / max) * 100}%`, backgroundColor: d.color },
+                ]}
+              />
+            </View>
+          </View>
+        ))
+      )}
     </View>
   );
 }
@@ -64,29 +49,22 @@ interface BarProps {
 }
 
 export function BarChartCard({ title, labels, values }: BarProps) {
-  if (values.length === 0) {
-    return (
-      <View style={styles.card}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.empty}>No data for this period</Text>
-      </View>
-    );
-  }
+  const max = Math.max(1, ...values);
   return (
     <View style={styles.card}>
       <Text style={styles.title}>{title}</Text>
-      <BarChart
-        data={{
-          labels: labels.map((l) => (l.length > 6 ? l.slice(5) : l)),
-          datasets: [{ data: values.length ? values : [0] }],
-        }}
-        width={chartWidth}
-        height={220}
-        chartConfig={chartConfig}
-        style={styles.chart}
-        yAxisLabel="₹"
-        fromZero
-      />
+      {values.length === 0 ? (
+        <Text style={styles.empty}>No data for this period</Text>
+      ) : (
+        values.map((v, i) => (
+          <View key={`${labels[i]}-${i}`} style={styles.barRow}>
+            <Text style={styles.cat}>{labels[i]?.slice(-6) ?? ''}</Text>
+            <View style={styles.track}>
+              <View style={[styles.fill, { width: `${(v / max) * 100}%` }]} />
+            </View>
+          </View>
+        ))
+      )}
     </View>
   );
 }
@@ -113,5 +91,8 @@ const styles = StyleSheet.create({
   },
   title: { color: colors.text, fontSize: 16, fontWeight: '600', marginBottom: 8 },
   empty: { color: colors.textMuted, paddingVertical: 24 },
-  chart: { borderRadius: 8, marginLeft: -8 },
+  barRow: { marginBottom: 10 },
+  cat: { color: colors.textMuted, fontSize: 12, marginBottom: 4 },
+  track: { height: 8, backgroundColor: colors.border, borderRadius: 4, overflow: 'hidden' },
+  fill: { height: 8, backgroundColor: colors.primary, borderRadius: 4 },
 });

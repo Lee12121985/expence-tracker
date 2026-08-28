@@ -1,28 +1,40 @@
-import { MD3DarkTheme } from 'react-native-paper';
+import type { ColorTokens } from './colors';
+import { darkColors, lightColors } from './colors';
+import { radius } from './radius';
+import { darkShadows, lightShadows, type ShadowTokens } from './shadows';
+import { layout, spacing } from './spacing';
+import { typography, type TypographyTokens } from './typography';
 
-export const appTheme = {
-  ...MD3DarkTheme,
-  colors: {
-    ...MD3DarkTheme.colors,
-    primary: '#00b894',
-    background: '#121212',
-    surface: '#1f1f1f',
-    surfaceVariant: '#2a2a2a',
-    onSurface: '#ffffff',
-    onBackground: '#ffffff',
-    error: '#ff5252',
-    outline: '#333333',
-  },
+export type ThemeMode = 'light' | 'dark';
+export type ThemePreference = ThemeMode | 'system';
+
+export type AppTheme = {
+  mode: ThemeMode;
+  colors: ColorTokens;
+  spacing: typeof spacing;
+  radius: typeof radius;
+  shadows: ShadowTokens;
+  typography: TypographyTokens;
+  layout: typeof layout;
 };
 
-export const colors = {
-  primary: '#00b894',
-  background: '#121212',
-  card: '#1f1f1f',
-  text: '#ffffff',
-  textMuted: '#94a3b8',
-  danger: '#ff5252',
-  income: '#4ade80',
-  accent: '#38bdf8',
-  border: '#334155',
-};
+export function createTheme(mode: ThemeMode): AppTheme {
+  const dark = mode === 'dark';
+  return {
+    mode,
+    colors: dark ? darkColors : lightColors,
+    spacing,
+    radius,
+    shadows: dark ? darkShadows : lightShadows,
+    typography,
+    layout,
+  };
+}
+
+export const lightTheme = createTheme('light');
+export const darkTheme = createTheme('dark');
+
+export { colors, palette } from './colors';
+export { spacing, layout } from './spacing';
+export { radius } from './radius';
+export { typography } from './typography';

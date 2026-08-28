@@ -1,12 +1,15 @@
-# Expense Tracker
+# Astravyn / Expense Tracker
 
-Android expense tracker with SMS import, manual entry, analytics charts, and intelligent agents (ExpenseBrain, SpeakTrack, MoneyMind, and more).
+Android expense tracker with SMS import, manual entry, analytics charts, and intelligent agents (ExpenseBrain, SpeakTrack, MoneyMind, and more). The mobile UI is the **Astravyn** design system (Expo SDK 57, light/dark themes, custom tab bar).
 
 ## Architecture
 
-- **Mobile**: Expo SDK 54 + Expo Go / dev client (`apps/mobile`) — React Native 0.81, React 19, expo-router tabs
+- **Mobile**: Expo SDK 57 + Expo Router (`apps/mobile`) — React Native, TypeScript, StyleSheet design tokens
+- **UI**: Dashboard, Transactions, Add Transaction, Analytics, Budget, Insights, Settings — see `docs/design-spec.md`
 - **Backend**: FastAPI + SQLite (`backend/`)
 - **Contract**: OpenAPI 3.1 (`openapi/openapi.yaml`) — run `npm run generate:api` in `apps/mobile` after changes
+
+Expo Router uses `apps/mobile/app/` (SDK 57 convention). Shared UI lives in `apps/mobile/src/` with the `@/` alias.
 
 ### Intelligent agents
 
@@ -52,11 +55,14 @@ API docs: http://localhost:8000/docs
 cd apps/mobile
 npm install
 npm run generate:api
-npm run start:go:tunnel   # Expo Go (scan QR)
+npm run web              # Expo web (visual QA)
+npm run start:go:tunnel  # Expo Go (scan QR)
 # For SMS / native modules:
 npx expo prebuild
 npx expo run:android
 ```
+
+Theme is toggled in **Settings** and persisted with AsyncStorage. Demo transactions are local (no backend required for the Astravyn UI).
 
 Set API URL in **Settings** (emulator: `http://10.0.2.2:8000`).
 

@@ -1,179 +1,129 @@
-import { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
 import { useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { SummaryResponse, Transaction } from '@/api/generated';
-import { fetchInsights, type MoneyMindInsight } from '@/agents/moneyMind';
-import { Fab } from '@/components/Fab';
-import { SummaryCard } from '@/components/SummaryCard';
-import { TransactionRow } from '@/components/TransactionRow';
-import { useApp } from '@/context/AppContext';
-import { useDateRange } from '@/hooks/useDateRange';
-import { colors } from '@/theme/theme';
+import { AppHeader } from '@/components/AppHeader';
+import { BalanceCard } from '@/components/BalanceCard';
+import { Screen } from '@/components/Screen';
+import { SectionHeader } from '@/components/SectionHeader';
+import { SpendingChart } from '@/components/SpendingChart';
+import { StatCard } from '@/components/StatCard';
+import { TimeFilter } from '@/components/TimeFilter';
+import { TransactionItem } from '@/components/TransactionItem';
+import { SPENDING_SERIES } from '@/data/transactions';
+import { sumByType, useTransactions } from '@/hooks/useTransactions';
+import { useTheme } from '@/hooks/useTheme';
+import { radius } from '@/theme/radius';
 
 export default function DashboardScreen() {
-  const { api, ready } = useApp();
-  const { fromStr, toStr } = useDateRange();
+  const { colors, shadows, typography } = useTheme();
+  const { thisMonth, previousMonth, transactions } = useTransactions();
   const router = useRouter();
-  const [summary, setSummary] = useState<SummaryResponse | null>(null);
-  const [recent, setRecent] = useState<Transaction[]>([]);
-  const [insight, setInsight] = useState<MoneyMindInsight | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [hidden, setHidden] = useState(false);
 
-  const load = useCallback(async () => {
-    if (!api) return;
-    setLoading(true);
-    try {
-      const [data, txRes, mind] = await Promise.all([
-        api.getSummary(fromStr, toStr),
-        api.listTransactions({ from: fromStr, to: toStr, limit: 5 }),
-        fetchInsights(api),
-      ]);
-      setSummary(data);
-      setRecent(txRes.items);
-      setInsight(mind);
-    } catch {
-      setSummary(null);
-      setRecent([]);
-      setInsight(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [api, fromStr, toStr]);
+  const income = sumByType(thisMonth, 'income');
+  const expense = sumByType(thisMonth, 'expense');
+  const prevIncome = sumByType(previousMonth, 'income');
+  const balance = income - expense;
+  const balPct = 12.4;
+  const incomePct = prevIncome ? ((income - prevIncome) / prevIncome) * 100 : 18.6;
+  const expensePct = 8.3;
 
-  useEffect(() => {
-    if (ready) load();
-  }, [ready, load]);
+  const recent = useMemo(() => {
+    const preferred = ['tx-uber-30', 'tx-swiggy-30', 'tx-salary-28'];
+    const pinned = preferred
+      .map((id) => transactions.find((t) => t.id === id))
+      .filter((t): t is NonNullable<typeof t> => Boolean(t));
+    if (pinned.length === 3) return pinned;
+    return [...transactions]
+      .filter((t) => t.type !== 'transfer')
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, 3);
+  }, [transactions]);
 
-  const maxTotal =
-    summary?.by_category.reduce((m, c) => Math.max(m, c.total), 0) ?? 1;
-
-  const fmt = (n: number) =>
-    `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        stats: { flexDirection: 'row', gap: 10, marginBottom: 12 },
+        card: {
+          backgroundColor: colors.surface,
+          borderRadius: radius.lg,
+          padding: 12,
+          borderWidth: 1,
+          borderColor: colors.border,
+          marginBottom: 12,
+          ...shadows.card,
+        },
+        chartHead: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: 4,
+        },
+        chartTitle: { ...typography.h3, color: colors.text, fontSize: 15 },
+        shortcuts: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+        shortcut: {
+          flex: 1,
+          height: 32,
+          borderRadius: radius.md,
+          backgroundColor: colors.surfaceMuted,
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        shortcutText: { ...typography.caption, color: colors.primary, fontWeight: '600', fontSize: 12 },
+      }),
+    [colors, shadows.card, typography]
+  );
 
   return (
-    <View style={styles.wrap}>
-      <ScrollView
-        style={styles.container}
-        refreshControl={
-          <RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.primary} />
-        }
-      >
-        <Text style={styles.period}>
-          {fromStr} → {toStr}
-        </Text>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <AppHeader variant="dashboard" onBell={() => router.push('/settings')} />
+      <Screen>
+        <BalanceCard
+          amount={balance}
+          hidden={hidden}
+          onToggle={() => setHidden((v) => !v)}
+          changePct={balPct}
+        />
+        <View style={[styles.stats, { paddingHorizontal: 0, marginHorizontal: -0 }]}>
+          <StatCard
+            label="Income"
+            amount={income}
+            changePct={incomePct}
+            variant="income"
+            onPress={() => router.push('/transactions')}
+          />
+          <StatCard
+            label="Expenses"
+            amount={expense}
+            changePct={expensePct}
+            variant="expense"
+            onPress={() => router.push('/analytics')}
+          />
+        </View>
 
-        {loading && !summary ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
-        ) : summary ? (
-          <>
-            <View style={styles.row}>
-              <SummaryCard label="Expenses" value={fmt(summary.total_expenses)} />
-              <SummaryCard
-                label="Income"
-                value={fmt(summary.total_income ?? 0)}
-              />
-            </View>
-            <SummaryCard
-              label="Net balance"
-              value={fmt(summary.net_balance ?? 0)}
-              sub={
-                summary.expense_change_pct != null
-                  ? `Expenses ${summary.expense_change_pct >= 0 ? '+' : ''}${summary.expense_change_pct.toFixed(0)}% vs prior period`
-                  : `${summary.transaction_count} transactions`
-              }
-            />
+        <View style={styles.card}>
+          <View style={styles.chartHead}>
+            <Text style={styles.chartTitle}>Spending Overview</Text>
+            <TimeFilter label="This Month" />
+          </View>
+          <SpendingChart points={SPENDING_SERIES} highlight={Math.floor(expense)} />
+        </View>
 
-            {insight?.summary_text && (
-              <View style={styles.insight}>
-                <Text style={styles.insightLabel}>MoneyMind</Text>
-                <Text style={styles.insightText}>{insight.summary_text}</Text>
-              </View>
-            )}
+        <View style={styles.shortcuts}>
+          <Pressable style={styles.shortcut} onPress={() => router.push('/budget')} accessibilityRole="button" accessibilityLabel="Budget">
+            <Text style={styles.shortcutText}>Budget</Text>
+          </Pressable>
+          <Pressable style={styles.shortcut} onPress={() => router.push('/insights')} accessibilityRole="button" accessibilityLabel="Insights">
+            <Text style={styles.shortcutText}>Insights</Text>
+          </Pressable>
+        </View>
 
-            <Text style={styles.section}>By category</Text>
-            {summary.by_category.length === 0 ? (
-              <Text style={styles.empty}>
-                No expenses yet. Import SMS or add a transaction.
-              </Text>
-            ) : (
-              summary.by_category.map((cat) => (
-                <View key={cat.category} style={styles.barRow}>
-                  <View style={styles.barHeader}>
-                    <Text style={styles.catName}>{cat.category}</Text>
-                    <Text style={styles.catAmt}>₹{cat.total.toFixed(0)}</Text>
-                  </View>
-                  <View style={styles.barTrack}>
-                    <View
-                      style={[
-                        styles.barFill,
-                        { width: `${Math.max(8, (cat.total / maxTotal) * 100)}%` },
-                      ]}
-                    />
-                  </View>
-                </View>
-              ))
-            )}
-
-            <Text style={styles.section}>Recent</Text>
-            {recent.map((item) => (
-              <TransactionRow
-                key={item.id}
-                item={item}
-                onPress={() => router.push(`/transaction/${item.id}`)}
-              />
-            ))}
-          </>
-        ) : (
-          <Text style={styles.empty}>
-            Connect to the backend in Settings, then import or add transactions.
-          </Text>
-        )}
-      </ScrollView>
-      <Fab onPress={() => router.push('/expense/add')} />
+        <SectionHeader title="Recent Transactions" actionLabel="View All" onAction={() => router.push('/transactions')} />
+        {recent.map((item) => (
+          <TransactionItem key={item.id} item={item} dateMode="relative" />
+        ))}
+      </Screen>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.background },
-  container: { flex: 1, padding: 16, paddingBottom: 88 },
-  period: { color: colors.textMuted, marginBottom: 16 },
-  row: { flexDirection: 'row', gap: 12 },
-  section: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: '600',
-    marginTop: 20,
-    marginBottom: 12,
-  },
-  barRow: { marginBottom: 14 },
-  barHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  catName: { color: '#e2e8f0' },
-  catAmt: { color: colors.textMuted },
-  barTrack: {
-    height: 8,
-    backgroundColor: colors.border,
-    borderRadius: 4,
-    overflow: 'hidden',
-  },
-  barFill: { height: 8, backgroundColor: colors.primary, borderRadius: 4 },
-  insight: {
-    backgroundColor: colors.card,
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 8,
-    borderLeftWidth: 3,
-    borderLeftColor: colors.primary,
-  },
-  insightLabel: { color: colors.primary, fontSize: 12, fontWeight: '600' },
-  insightText: { color: colors.text, marginTop: 6, lineHeight: 20 },
-  empty: { color: colors.textMuted, marginTop: 24, lineHeight: 22 },
-});
