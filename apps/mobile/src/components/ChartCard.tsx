@@ -1,6 +1,8 @@
 import { Dimensions, StyleSheet, Text, View } from 'react-native';
 import { BarChart, PieChart } from 'react-native-chart-kit';
 
+import { AnimatedEmoji } from '@/components/AnimatedEmoji';
+import { emojiForCategory } from '@/constants/emojis';
 import { colors } from '@/theme/theme';
 
 const chartWidth = Dimensions.get('window').width - 32;
@@ -36,6 +38,7 @@ export function PieChartCard({ title, data }: PieProps) {
     return (
       <View style={styles.card}>
         <Text style={styles.title}>{title}</Text>
+        <AnimatedEmoji emoji="🫥" size={36} idle bounceOnMount style={{ marginTop: 8 }} />
         <Text style={styles.empty}>No data for this period</Text>
       </View>
     );
@@ -68,6 +71,7 @@ export function BarChartCard({ title, labels, values }: BarProps) {
     return (
       <View style={styles.card}>
         <Text style={styles.title}>{title}</Text>
+        <AnimatedEmoji emoji="📊" size={36} idle bounceOnMount style={{ marginTop: 8 }} />
         <Text style={styles.empty}>No data for this period</Text>
       </View>
     );
@@ -95,7 +99,7 @@ export function categoryToPieData(
   items: { category: string; total: number }[]
 ): { name: string; population: number; color: string }[] {
   return items.map((item, i) => ({
-    name: item.category,
+    name: `${emojiForCategory(item.category)} ${item.category}`,
     population: item.total,
     color: PIE_COLORS[i % PIE_COLORS.length],
     legendFontColor: colors.textMuted,

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,8 +11,11 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import type { Transaction } from '@/api/generated';
+import { AnimatedEmoji } from '@/components/AnimatedEmoji';
+import { CategoryChip } from '@/components/CategoryChip';
 import { CATEGORIES } from '@/constants/categories';
 import { CLASSIFICATIONS } from '@/constants/classifications';
+import { emojiForCategory, emojiForClassification } from '@/constants/emojis';
 import { useApp } from '@/context/AppContext';
 
 export default function TransactionDetailScreen() {
@@ -20,6 +24,7 @@ export default function TransactionDetailScreen() {
   const { api, ready } = useApp();
   const [txn, setTxn] = useState<Transaction | null>(null);
   const [loading, setLoading] = useState(true);
+  const [heroPlay, setHeroPlay] = useState(0);
 
   useEffect(() => {
     if (!ready || !api || !id) return;
@@ -98,6 +103,19 @@ export default function TransactionDetailScreen() {
 
   return (
     <ScrollView style={styles.container}>
+      <Pressable
+        style={styles.hero}
+        onPress={() => setHeroPlay((n) => n + 1)}
+        accessibilityRole="button"
+      >
+        <AnimatedEmoji
+          emoji={emojiForCategory(txn.category)}
+          size={56}
+          idle
+          playId={heroPlay}
+          bounceOnMount
+        />
+      </Pressable>
       <Text style={styles.amount}>₹{txn.amount.toFixed(2)}</Text>
       <Text style={styles.merchant}>{label}</Text>
       <Text style={styles.meta}>
@@ -111,26 +129,25 @@ export default function TransactionDetailScreen() {
       <Text style={styles.section}>Classification</Text>
       <View style={styles.chips}>
         {CLASSIFICATIONS.map((c) => (
-          <Text
+          <CategoryChip
             key={c.id}
-            style={[styles.chip, txn.classification === c.id && styles.chipActive]}
+            label={c.label}
+            emoji={emojiForClassification(c.id)}
+            selected={txn.classification === c.id}
             onPress={() => setClassification(c.id)}
-          >
-            {c.label}
-          </Text>
+          />
         ))}
       </View>
 
       <Text style={styles.section}>Category override</Text>
       <View style={styles.chips}>
         {CATEGORIES.map((cat) => (
-          <Text
+          <CategoryChip
             key={cat}
-            style={[styles.chip, txn.category === cat && styles.chipActive]}
+            label={cat}
+            selected={txn.category === cat}
             onPress={() => overrideCategory(cat)}
-          >
-            {cat}
-          </Text>
+          />
         ))}
       </View>
 
@@ -151,21 +168,13 @@ export default function TransactionDetailScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0f172a', padding: 16 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0f172a' },
-  amount: { color: '#f8fafc', fontSize: 32, fontWeight: '700' },
-  merchant: { color: '#e2e8f0', fontSize: 20, marginTop: 8 },
+  amount: { color: '#f8fafc', fontSize: 32, fontWeight: '700', textAlign: 'center' },
+  hero: { alignSelf: 'center', paddingVertical: 8 },
+  merchant: { color: '#e2e8f0', fontSize: 20, marginTop: 8, textAlign: 'center' },
   meta: { color: '#94a3b8', marginTop: 8 },
   muted: { color: '#64748b' },
   section: { color: '#f8fafc', fontSize: 16, fontWeight: '600', marginTop: 24, marginBottom: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    backgroundColor: '#1e293b',
-    color: '#94a3b8',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 16,
-    overflow: 'hidden',
-  },
-  chipActive: { backgroundColor: '#0369a1', color: '#f8fafc' },
   sms: { color: '#64748b', lineHeight: 20, fontSize: 13 },
   deleteBtn: { color: '#ff5252', marginTop: 32, fontSize: 16, textAlign: 'center' },
 });

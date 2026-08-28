@@ -11,6 +11,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 
 import { useApp } from '@/context/AppContext';
 import { useDateRange } from '@/hooks/useDateRange';
+import { AnimatedEmoji } from '@/components/AnimatedEmoji';
 import {
   importSmsRange,
   type ImportProgress,
@@ -35,6 +36,9 @@ export default function ImportScreen() {
   if (Platform.OS !== 'android') {
     return (
       <View style={styles.container}>
+        <View style={styles.hero}>
+          <AnimatedEmoji emoji="📥" size={48} idle bounceOnMount />
+        </View>
         <Text style={styles.warn}>
           SMS import is Android-only. Use a physical device or emulator with bank SMS.
         </Text>
@@ -44,6 +48,9 @@ export default function ImportScreen() {
 
   return (
     <View style={styles.container}>
+      <View style={styles.hero}>
+        <AnimatedEmoji emoji="📥" size={48} idle bounceOnMount />
+      </View>
       <Text style={styles.title}>Import bank SMS</Text>
       <Text style={styles.desc}>
         Reads transaction SMS between selected dates, parses amounts and merchants,
@@ -103,6 +110,7 @@ export default function ImportScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0f172a', padding: 16 },
+  hero: { alignItems: 'flex-start', marginBottom: 8 },
   title: { color: '#f8fafc', fontSize: 22, fontWeight: '700' },
   desc: { color: '#94a3b8', marginTop: 8, lineHeight: 20, marginBottom: 24 },
   label: { color: '#94a3b8', marginBottom: 8 },

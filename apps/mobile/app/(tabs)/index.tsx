@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -11,9 +12,12 @@ import { useRouter } from 'expo-router';
 
 import type { SummaryResponse, Transaction } from '@/api/generated';
 import { fetchInsights, type MoneyMindInsight } from '@/agents/moneyMind';
+import { AnimatedEmoji } from '@/components/AnimatedEmoji';
 import { Fab } from '@/components/Fab';
+import { MoodMascot } from '@/components/MoodMascot';
 import { SummaryCard } from '@/components/SummaryCard';
 import { TransactionRow } from '@/components/TransactionRow';
+import { emojiForCategory } from '@/constants/emojis';
 import { useApp } from '@/context/AppContext';
 import { useDateRange } from '@/hooks/useDateRange';
 import { colors } from '@/theme/theme';
@@ -26,6 +30,7 @@ export default function DashboardScreen() {
   const [recent, setRecent] = useState<Transaction[]>([]);
   const [insight, setInsight] = useState<MoneyMindInsight | null>(null);
   const [loading, setLoading] = useState(false);
+  const [catPlay, setCatPlay] = useState<Record<string, number>>({});
 
   const load = useCallback(async () => {
     if (!api) return;
@@ -74,14 +79,25 @@ export default function DashboardScreen() {
           <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
         ) : summary ? (
           <>
+            <MoodMascot
+              transactionCount={summary.transaction_count}
+              netBalance={summary.net_balance ?? 0}
+              totalExpenses={summary.total_expenses}
+            />
             <View style={styles.row}>
-              <SummaryCard label="Expenses" value={fmt(summary.total_expenses)} />
               <SummaryCard
+                emoji="💸"
+                label="Expenses"
+                value={fmt(summary.total_expenses)}
+              />
+              <SummaryCard
+                emoji="💵"
                 label="Income"
                 value={fmt(summary.total_income ?? 0)}
               />
             </View>
             <SummaryCard
+              emoji="🏦"
               label="Net balance"
               value={fmt(summary.net_balance ?? 0)}
               sub={
@@ -107,7 +123,22 @@ export default function DashboardScreen() {
               summary.by_category.map((cat) => (
                 <View key={cat.category} style={styles.barRow}>
                   <View style={styles.barHeader}>
-                    <Text style={styles.catName}>{cat.category}</Text>
+                    <Pressable
+                      style={styles.catLabel}
+                      onPress={() =>
+                        setCatPlay((prev) => ({
+                          ...prev,
+                          [cat.category]: (prev[cat.category] ?? 0) + 1,
+                        }))
+                      }
+                    >
+                      <AnimatedEmoji
+                        emoji={emojiForCategory(cat.category)}
+                        size={18}
+                        playId={catPlay[cat.category] ?? 0}
+                      />
+                      <Text style={styles.catName}>{cat.category}</Text>
+                    </Pressable>
                     <Text style={styles.catAmt}>₹{cat.total.toFixed(0)}</Text>
                   </View>
                   <View style={styles.barTrack}>
@@ -132,9 +163,12 @@ export default function DashboardScreen() {
             ))}
           </>
         ) : (
-          <Text style={styles.empty}>
-            Connect to the backend in Settings, then import or add transactions.
-          </Text>
+          <>
+            <MoodMascot transactionCount={0} netBalance={0} totalExpenses={0} />
+            <Text style={styles.empty}>
+              Connect to the backend in Settings, then import or add transactions.
+            </Text>
+          </>
         )}
       </ScrollView>
       <Fab onPress={() => router.push('/expense/add')} />
@@ -155,7 +189,13 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   barRow: { marginBottom: 14 },
-  barHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
+  barHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  catLabel: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   catName: { color: '#e2e8f0' },
   catAmt: { color: colors.textMuted },
   barTrack: {
