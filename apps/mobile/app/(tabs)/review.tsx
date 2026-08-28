@@ -12,6 +12,7 @@ import { useRouter } from 'expo-router';
 
 import type { Transaction } from '@/api/generated';
 import { fetchAnomalies, isAnomaly, type AnomalyInfo } from '@/agents/spendGuard';
+import { AppHeader } from '@/components/AppHeader';
 import { TransactionRow } from '@/components/TransactionRow';
 import { useApp } from '@/context/AppContext';
 import { useDateRange } from '@/hooks/useDateRange';
@@ -46,7 +47,10 @@ export default function ReviewScreen() {
   }, [api, fromStr, toStr]);
 
   useEffect(() => {
-    if (ready) load();
+    if (ready) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch review queue
+      load();
+    }
   }, [ready, load]);
 
   const recategorizeAll = async () => {
@@ -63,7 +67,9 @@ export default function ReviewScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <AppHeader title="Review" onBack={() => router.back()} />
+      <View style={styles.container}>
       <Text style={styles.subtitle}>
         Low-confidence categorizations and SpendGuard alerts
       </Text>
@@ -98,6 +104,7 @@ export default function ReviewScreen() {
           )}
         />
       )}
+      </View>
     </View>
   );
 }

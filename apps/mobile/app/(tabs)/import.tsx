@@ -8,7 +8,9 @@ import {
   View,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import { useRouter } from 'expo-router';
 
+import { AppHeader } from '@/components/AppHeader';
 import { useApp } from '@/context/AppContext';
 import { useDateRange } from '@/hooks/useDateRange';
 import {
@@ -18,6 +20,7 @@ import {
 
 export default function ImportScreen() {
   const { api, bankSenders, ready } = useApp();
+  const router = useRouter();
   const { from, to, setFrom, setTo } = useDateRange();
   const [progress, setProgress] = useState<ImportProgress | null>(null);
   const [showFrom, setShowFrom] = useState(false);
@@ -34,16 +37,21 @@ export default function ImportScreen() {
 
   if (Platform.OS !== 'android') {
     return (
-      <View style={styles.container}>
-        <Text style={styles.warn}>
-          SMS import is Android-only. Use a physical device or emulator with bank SMS.
-        </Text>
+      <View style={{ flex: 1, backgroundColor: '#0f172a' }}>
+        <AppHeader title="Import" onBack={() => router.back()} />
+        <View style={styles.container}>
+          <Text style={styles.warn}>
+            SMS import is Android-only. Use a physical device or emulator with bank SMS.
+          </Text>
+        </View>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <View style={{ flex: 1, backgroundColor: '#0f172a' }}>
+      <AppHeader title="Import" onBack={() => router.back()} />
+      <View style={styles.container}>
       <Text style={styles.title}>Import bank SMS</Text>
       <Text style={styles.desc}>
         Reads transaction SMS between selected dates, parses amounts and merchants,
@@ -97,6 +105,7 @@ export default function ImportScreen() {
           ))}
         </View>
       )}
+      </View>
     </View>
   );
 }

@@ -51,6 +51,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // Load persisted API settings once on mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate from SecureStore
     load();
   }, [load]);
 

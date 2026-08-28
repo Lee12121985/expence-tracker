@@ -1,161 +1,148 @@
-import { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
 import { useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import type { Classification, Transaction } from '@/api/generated';
-import { Fab } from '@/components/Fab';
-import { CategoryChip } from '@/components/CategoryChip';
-import { TransactionRow } from '@/components/TransactionRow';
-import { CATEGORIES } from '@/constants/categories';
-import { CLASSIFICATIONS } from '@/constants/classifications';
-import { useApp } from '@/context/AppContext';
-import { useDateRange } from '@/hooks/useDateRange';
-import { colors } from '@/theme/theme';
+import { AppHeader } from '@/components/AppHeader';
+import { IconButton } from '@/components/CategoryIcon';
+import { EmptyState } from '@/components/EmptyState';
+import { FilterChip } from '@/components/FilterChip';
+import { Screen } from '@/components/Screen';
+import { TransactionItem } from '@/components/TransactionItem';
+import type { TransactionType } from '@/data/transactions';
+import { useTheme } from '@/hooks/useTheme';
+import { useTransactions } from '@/hooks/useTransactions';
+import { formatINR } from '@/utils/currency';
+import { monthKey, monthLabel } from '@/utils/dates';
+
+const FILTERS: { id: 'all' | TransactionType; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'income', label: 'Income' },
+  { id: 'expense', label: 'Expense' },
+  { id: 'transfer', label: 'Transfer' },
+];
 
 export default function TransactionsScreen() {
-  const { api, ready } = useApp();
-  const { fromStr, toStr } = useDateRange();
+  const { colors, typography } = useTheme();
+  const { transactions } = useTransactions();
   const router = useRouter();
-  const [items, setItems] = useState<Transaction[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]['id']>('all');
+  const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
-  const [classFilter, setClassFilter] = useState<Classification | null>(null);
 
-  const load = useCallback(async () => {
-    if (!api) return;
-    setLoading(true);
-    try {
-      const res = await api.listTransactions({
-        from: fromStr,
-        to: toStr,
-        limit: 200,
-        category: categoryFilter ?? undefined,
-        classification: classFilter ?? undefined,
-      });
-      setItems(res.items);
-    } finally {
-      setLoading(false);
+  const filtered = useMemo(() => {
+    return transactions.filter((t) => {
+      if (filter !== 'all' && t.type !== filter) return false;
+      if (query.trim()) {
+        const q = query.toLowerCase();
+        if (!t.merchant.toLowerCase().includes(q) && !t.category.toLowerCase().includes(q)) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [filter, query, transactions]);
+
+  const groups = useMemo(() => {
+    const map = new Map<string, typeof filtered>();
+    for (const t of [...filtered].sort((a, b) => b.date.localeCompare(a.date))) {
+      const key = monthKey(t.date);
+      const list = map.get(key) ?? [];
+      list.push(t);
+      map.set(key, list);
     }
-  }, [api, fromStr, toStr, categoryFilter, classFilter]);
+    return [...map.entries()];
+  }, [filtered]);
 
-  useEffect(() => {
-    if (ready) load();
-  }, [ready, load]);
-
-  const filtered = items.filter((t) => {
-    if (!query.trim()) return true;
-    const q = query.toLowerCase();
-    const label = (t.normalized_merchant || t.merchant_hint || '').toLowerCase();
-    return label.includes(q) || (t.category || '').toLowerCase().includes(q);
-  });
-
-  const onDelete = (item: Transaction) => {
-    Alert.alert('Delete', 'Remove this transaction?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          if (!api) return;
-          try {
-            await api.deleteTransaction(item.id);
-            load();
-          } catch (e) {
-            Alert.alert('Error', e instanceof Error ? e.message : 'Delete failed');
-          }
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        chips: { flexDirection: 'row', marginBottom: 16 },
+        monthRow: {
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginTop: 8,
+          marginBottom: 4,
         },
-      },
-    ]);
-  };
+        month: { ...typography.h3, color: colors.text },
+        monthTotal: { ...typography.bodyMedium, color: colors.warning, fontWeight: '700' },
+        search: {
+          backgroundColor: colors.surfaceMuted,
+          borderRadius: 12,
+          paddingHorizontal: 12,
+          height: 40,
+          color: colors.text,
+          marginBottom: 12,
+        },
+      }),
+    [colors, typography]
+  );
 
   return (
-    <View style={styles.wrap}>
-      <View style={styles.container}>
-        <TextInput
-          style={styles.search}
-          placeholder="Search merchant or category"
-          placeholderTextColor={colors.textMuted}
-          value={query}
-          onChangeText={setQuery}
-        />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filters}>
-          <CategoryChip
-            label="All"
-            selected={!categoryFilter}
-            onPress={() => setCategoryFilter(null)}
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <AppHeader
+        title="Transactions"
+        onBack={() => router.replace('/')}
+        right={
+          <>
+            <IconButton
+              name="search-outline"
+              label="Search"
+              onPress={() => setSearchOpen((v) => !v)}
+            />
+            <IconButton
+              name="funnel-outline"
+              label="Filter"
+              onPress={() =>
+                Alert.alert('Filter', 'Use the type chips below to filter All, Income, Expense, or Transfer.')
+              }
+            />
+          </>
+        }
+      />
+      <Screen>
+        {searchOpen ? (
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search merchant or category"
+            placeholderTextColor={colors.textTertiary}
+            style={styles.search}
+            autoFocus
+            accessibilityLabel="Search transactions"
           />
-          {CATEGORIES.slice(0, 8).map((c) => (
-            <CategoryChip
-              key={c}
-              label={c}
-              selected={categoryFilter === c}
-              onPress={() => setCategoryFilter(categoryFilter === c ? null : c)}
+        ) : null}
+        <View style={styles.chips}>
+          {FILTERS.map((f) => (
+            <FilterChip
+              key={f.id}
+              label={f.label}
+              active={filter === f.id}
+              onPress={() => setFilter(f.id)}
             />
           ))}
-        </ScrollView>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filters}>
-          <CategoryChip
-            label="All types"
-            selected={!classFilter}
-            onPress={() => setClassFilter(null)}
-          />
-          {CLASSIFICATIONS.map((c) => (
-            <CategoryChip
-              key={c.id}
-              label={c.label}
-              selected={classFilter === c.id}
-              onPress={() => setClassFilter(classFilter === c.id ? null : c.id)}
-            />
-          ))}
-        </ScrollView>
-        {loading && items.length === 0 ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
+        </View>
+        {groups.length === 0 ? (
+          <EmptyState title="No transactions" body="Try another filter or add a transaction." />
         ) : (
-          <FlatList
-            data={filtered}
-            keyExtractor={(item) => item.id}
-            refreshControl={
-              <RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.primary} />
-            }
-            ListEmptyComponent={
-              <Text style={styles.empty}>No transactions. Import SMS or add one.</Text>
-            }
-            renderItem={({ item }) => (
-              <TransactionRow
-                item={item}
-                onPress={() => router.push(`/transaction/${item.id}`)}
-                onLongPress={() => onDelete(item)}
-              />
-            )}
-          />
+          groups.map(([key, items]) => {
+            const monthExpense = items.filter((t) => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+            return (
+              <View key={key}>
+                <View style={styles.monthRow}>
+                  <Text style={styles.month}>{monthLabel(key)}</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`April total ${formatINR(monthExpense)}`}>
+                    <Text style={styles.monthTotal}>{formatINR(monthExpense)} ▾</Text>
+                  </Pressable>
+                </View>
+                {items.map((item) => (
+                  <TransactionItem key={item.id} item={item} />
+                ))}
+              </View>
+            );
+          })
         )}
-      </View>
-      <Fab onPress={() => router.push('/expense/add')} />
+      </Screen>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.background },
-  container: { flex: 1, padding: 16, paddingBottom: 88 },
-  search: {
-    backgroundColor: colors.card,
-    borderRadius: 8,
-    padding: 12,
-    color: colors.text,
-    marginBottom: 8,
-  },
-  filters: { maxHeight: 44, marginBottom: 8 },
-  empty: { color: colors.textMuted, marginTop: 24, textAlign: 'center' },
-});
