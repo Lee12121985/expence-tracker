@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader } from '@/components/AppHeader';
 import { BrandMark } from '@/components/CategoryIcon';
@@ -20,10 +20,9 @@ type Row = {
 };
 
 export default function SettingsScreen() {
-  const { colors, typography, shadows, preference, setPreference, mode } = useTheme();
+  const { colors, typography, shadows, preference, setPreference } = useTheme();
   const { resetDemo } = useTransactions();
   const router = useRouter();
-  const isDark = mode === 'dark';
 
   const styles = useMemo(
     () =>
@@ -136,12 +135,6 @@ export default function SettingsScreen() {
                     <View style={styles.row}>
                       <Ionicons name={row.icon} size={20} color={colors.primary} />
                       <Text style={styles.rowLabel}>Theme</Text>
-                      <Switch
-                        value={isDark}
-                        onValueChange={(v) => setPreference(v ? 'dark' : 'light')}
-                        trackColor={{ true: colors.primary, false: colors.border }}
-                        accessibilityLabel="Dark mode"
-                      />
                     </View>
                     <View style={styles.themeRow}>
                       {prefs.map((p) => {

@@ -41,13 +41,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
 
   const load = useCallback(async () => {
-    const id = await getOrCreateUserId();
-    const url = await getApiBaseUrl(DEFAULT_API_BASE_URL);
-    const senders = await getBankSenders(DEFAULT_BANK_SENDERS);
-    setUserId(id);
-    setApiBaseUrl(url);
-    setBankSenders(senders);
-    setReady(true);
+    try {
+      const id = await getOrCreateUserId();
+      const url = await getApiBaseUrl(DEFAULT_API_BASE_URL);
+      const senders = await getBankSenders(DEFAULT_BANK_SENDERS);
+      setUserId(id);
+      setApiBaseUrl(url);
+      setBankSenders(senders);
+    } catch {
+      setUserId('web-demo');
+    } finally {
+      setReady(true);
+    }
   }, []);
 
   useEffect(() => {

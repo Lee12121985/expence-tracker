@@ -63,8 +63,8 @@ export default function AddTransactionScreen() {
         amount: {
           ...typography.numericLarge,
           color: colors.text,
-          minWidth: 120,
           textAlign: 'center',
+          width: '100%',
         },
         field: {
           flexDirection: 'row',
@@ -119,17 +119,14 @@ export default function AddTransactionScreen() {
           }}
         />
 
-        <Pressable style={styles.amountBox} onPress={() => {}}>
-          <View style={styles.amountRow}>
-            <Text style={styles.rupee}>₹</Text>
-            <TextInput
-              value={formatINR(parseAmountInput(amount) || 0, false)}
-              onChangeText={(t) => setAmount(t.replace(/,/g, ''))}
-              keyboardType="decimal-pad"
-              style={styles.amount}
-              accessibilityLabel="Amount"
-            />
-          </View>
+        <Pressable style={styles.amountBox}>
+          <TextInput
+            value={`₹ ${formatINR(parseAmountInput(amount) || 0, false)}`}
+            onChangeText={(t) => setAmount(t.replace(/[₹,\s]/g, ''))}
+            keyboardType="decimal-pad"
+            style={styles.amount}
+            accessibilityLabel="Amount"
+          />
         </Pressable>
 
         <Pressable style={styles.field} onPress={() => setCatOpen(true)} accessibilityRole="button" accessibilityLabel={`Category ${cat.name}`}>
