@@ -9,7 +9,23 @@ export type Transaction = {
   date: string;
   paymentMethod?: string;
   note?: string;
+  /** Running wallet balance after this transaction (computed). */
+  balanceAfter?: number;
 };
+
+export const OPENING_BALANCE = 44190.66;
+
+export function applyRunningBalances(list: Transaction[], opening = OPENING_BALANCE): Transaction[] {
+  const sorted = [...list].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+  let bal = opening;
+  const map = new Map<string, number>();
+  for (const t of sorted) {
+    if (t.type === 'income') bal += t.amount;
+    else if (t.type === 'expense') bal -= t.amount;
+    map.set(t.id, Math.round(bal * 100) / 100);
+  }
+  return list.map((t) => ({ ...t, balanceAfter: map.get(t.id) }));
+}
 
 /**
  * Seeded so April 2025 totals match the reference:

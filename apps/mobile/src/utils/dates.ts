@@ -40,6 +40,20 @@ export function shortDate(iso: string): string {
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
 }
 
+/** Vault-style stamp: `Apr 30, 2025 · 8:57 pm` */
+export function vaultDateTime(iso: string, seed = ''): string {
+  const d = parseISODate(iso);
+  const hash = [...(seed || iso)].reduce((n, ch) => n + ch.charCodeAt(0), 0);
+  if (Number.isNaN(d.getHours()) || (d.getHours() === 0 && d.getMinutes() === 0 && !iso.includes('T'))) {
+    d.setHours(10 + (hash % 10), (hash * 7) % 60, 0, 0);
+  }
+  const date = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const time = d
+    .toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
+    .toLowerCase();
+  return `${date} · ${time}`;
+}
+
 export function longDate(iso: string): string {
   const d = parseISODate(iso);
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });

@@ -15,7 +15,7 @@ export const layout = {
   fabSize: 54,
   headerIcon: 40,
   avatar: 32,
-  categoryIcon: 40,
+  categoryIcon: 52,
   minTouch: 44,
   chartHeight: 148,
 } as const;

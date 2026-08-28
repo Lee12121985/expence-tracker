@@ -8,7 +8,7 @@ import React, {
   useState,
 } from 'react';
 
-import { DEMO_TRANSACTIONS, type Transaction, type TransactionType } from '@/data/transactions';
+import { DEMO_TRANSACTIONS, applyRunningBalances, type Transaction, type TransactionType } from '@/data/transactions';
 import { DEMO_NOW, inMonth, inPreviousMonth } from '@/utils/dates';
 
 const STORAGE_KEY = 'astravyn.transactions.v1';
@@ -19,6 +19,7 @@ type TransactionsContextValue = {
   transactions: Transaction[];
   ready: boolean;
   addTransaction: (tx: NewTransaction) => Promise<Transaction>;
+  updateTransaction: (id: string, patch: Partial<Omit<Transaction, 'id'>>) => Promise<void>;
   removeTransaction: (id: string) => Promise<void>;
   resetDemo: () => Promise<void>;
   thisMonth: Transaction[];
@@ -59,6 +60,13 @@ export function TransactionsProvider({ children }: { children: React.ReactNode }
     [persist, transactions]
   );
 
+  const updateTransaction = useCallback(
+    async (id: string, patch: Partial<Omit<Transaction, 'id'>>) => {
+      await persist(transactions.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+    },
+    [persist, transactions]
+  );
+
   const removeTransaction = useCallback(
     async (id: string) => {
       await persist(transactions.filter((t) => t.id !== id));
@@ -70,26 +78,29 @@ export function TransactionsProvider({ children }: { children: React.ReactNode }
     await persist(DEMO_TRANSACTIONS);
   }, [persist]);
 
+  const decorated = useMemo(() => applyRunningBalances(transactions), [transactions]);
+
   const thisMonth = useMemo(
-    () => transactions.filter((t) => inMonth(t.date, DEMO_NOW)),
-    [transactions]
+    () => decorated.filter((t) => inMonth(t.date, DEMO_NOW)),
+    [decorated]
   );
   const previousMonth = useMemo(
-    () => transactions.filter((t) => inPreviousMonth(t.date, DEMO_NOW)),
-    [transactions]
+    () => decorated.filter((t) => inPreviousMonth(t.date, DEMO_NOW)),
+    [decorated]
   );
 
   const value = useMemo(
     () => ({
-      transactions,
+      transactions: decorated,
       ready,
       addTransaction,
+      updateTransaction,
       removeTransaction,
       resetDemo,
       thisMonth,
       previousMonth,
     }),
-    [transactions, ready, addTransaction, removeTransaction, resetDemo, thisMonth, previousMonth]
+    [decorated, ready, addTransaction, updateTransaction, removeTransaction, resetDemo, thisMonth, previousMonth]
   );
 
   return (

@@ -2,10 +2,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMemo } from 'react';
 import { Modal, Pressable, StyleSheet, Text } from 'react-native';
 
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { useTheme } from '@/hooks/useTheme';
 import { radius } from '@/theme/radius';
 
-type Option = { id: string; label: string };
+type Option = { id: string; label: string; category?: string };
 
 type Props = {
   visible: boolean;
@@ -36,13 +37,13 @@ export function PickerSheet({ visible, title, options, onSelect, onClose }: Prop
         row: {
           flexDirection: 'row',
           alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingVertical: 14,
+          paddingVertical: 12,
           borderBottomWidth: StyleSheet.hairlineWidth,
           borderBottomColor: colors.border,
-          minHeight: 48,
+          minHeight: 52,
+          gap: 12,
         },
-        label: { ...typography.body, color: colors.text, fontSize: 16 },
+        label: { ...typography.body, color: colors.text, fontSize: 16, flex: 1 },
       }),
     [colors, typography]
   );
@@ -63,6 +64,7 @@ export function PickerSheet({ visible, title, options, onSelect, onClose }: Prop
               accessibilityRole="button"
               accessibilityLabel={o.label}
             >
+              {o.category ? <CategoryIcon category={o.category} size={36} /> : null}
               <Text style={styles.label}>{o.label}</Text>
               <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
             </Pressable>

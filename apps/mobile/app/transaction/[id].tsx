@@ -1,171 +1,176 @@
-import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import type { Transaction } from '@/api/generated';
-import { CATEGORIES } from '@/constants/categories';
-import { CLASSIFICATIONS } from '@/constants/classifications';
-import { useApp } from '@/context/AppContext';
+import { AppHeader } from '@/components/AppHeader';
+import { CategoryGrid } from '@/components/CategoryGrid';
+import { CategoryIcon } from '@/components/CategoryIcon';
+import { Screen } from '@/components/Screen';
+import { getCategory, PAYMENT_METHODS } from '@/data/categories';
+import { useTheme } from '@/hooks/useTheme';
+import { useTransactions } from '@/hooks/useTransactions';
+import { radius } from '@/theme/radius';
+import { formatINR, formatINRSigned } from '@/utils/currency';
+import { vaultDateTime } from '@/utils/dates';
+
+function bankSms(item: {
+  merchant: string;
+  amount: number;
+  type: string;
+  date: string;
+  id: string;
+  paymentMethod?: string;
+  balanceAfter?: number;
+}): string {
+  const kind = item.type === 'income' ? 'credit' : 'debit';
+  const method = PAYMENT_METHODS.find((m) => m.id === item.paymentMethod);
+  const bank = method?.short ?? 'HDFC';
+  const bal = item.balanceAfter != null ? item.balanceAfter.toFixed(2) : '0.00';
+  const stamp = vaultDateTime(item.date, item.id).replace(' · ', ' ');
+  return `UPI ${kind}: Rs.${item.amount.toFixed(2)}, A/c X4567, ${stamp} RRN:${item.id.replace(/\D/g, '').slice(-12) || '624050834046'}. Bal: Rs.${bal} — ${bank} Bank.`;
+}
 
 export default function TransactionDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { api, ready } = useApp();
-  const [txn, setTxn] = useState<Transaction | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { colors, typography, shadows } = useTheme();
+  const { transactions, updateTransaction, removeTransaction } = useTransactions();
+  const item = transactions.find((t) => t.id === id);
+  const [note, setNote] = useState(item?.note ?? '');
 
-  useEffect(() => {
-    if (!ready || !api || !id) return;
-    (async () => {
-      try {
-        const t = await api.getTransaction(id);
-        setTxn(t);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [ready, api, id]);
+  const cat = item ? getCategory(item.category) : null;
+  const isIncome = item?.type === 'income';
+  const amountColor = isIncome ? colors.success : item?.type === 'transfer' ? colors.cyan : colors.danger;
 
-  const overrideCategory = async (category: string) => {
-    if (!api || !txn) return;
-    try {
-      const updated = await api.patchTransaction(txn.id, {
-        user_category_override: category,
-        category,
-      });
-      setTxn(updated);
-      Alert.alert('Saved', `Category set to ${category}`);
-    } catch (e) {
-      Alert.alert('Error', e instanceof Error ? e.message : 'Failed');
-    }
-  };
-
-  const deleteTxn = () => {
-    if (!api || !txn) return;
-    Alert.alert('Delete', 'Remove this transaction?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await api.deleteTransaction(txn.id);
-            router.back();
-          } catch (e) {
-            Alert.alert('Error', e instanceof Error ? e.message : 'Failed');
-          }
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        hero: {
+          backgroundColor: colors.surface,
+          borderRadius: radius.xl,
+          padding: 16,
+          borderWidth: 1,
+          borderColor: colors.border,
+          marginBottom: 18,
+          ...shadows.card,
         },
-      },
-    ]);
-  };
+        heroRow: { flexDirection: 'row', alignItems: 'center' },
+        mid: { flex: 1, marginLeft: 12 },
+        merchant: { ...typography.h2, color: colors.text },
+        when: { ...typography.caption, color: colors.textSecondary, marginTop: 4 },
+        amount: { ...typography.h2, color: amountColor, fontWeight: '800' },
+        balRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
+        bal: { ...typography.bodyMedium, color: colors.success, fontWeight: '600' },
+        kicker: {
+          ...typography.caption,
+          color: colors.textTertiary,
+          letterSpacing: 1.1,
+          fontWeight: '700',
+          textTransform: 'uppercase',
+          marginBottom: 8,
+          marginTop: 18,
+        },
+        sms: {
+          backgroundColor: colors.surface,
+          borderRadius: radius.lg,
+          borderWidth: 1,
+          borderColor: colors.border,
+          padding: 12,
+          minHeight: 96,
+          color: colors.text,
+          ...typography.body,
+          lineHeight: 20,
+        },
+        field: {
+          backgroundColor: colors.surface,
+          borderRadius: radius.lg,
+          borderWidth: 1,
+          borderColor: colors.border,
+          paddingHorizontal: 14,
+          minHeight: 52,
+          color: colors.text,
+          ...typography.body,
+        },
+        delete: { color: colors.danger, textAlign: 'center', marginTop: 28, fontWeight: '600' },
+      }),
+    [amountColor, colors, shadows.card, typography]
+  );
 
-  const setClassification = async (classification: string) => {
-    if (!api || !txn) return;
-    try {
-      const updated = await api.patchTransaction(txn.id, {
-        classification: classification as Transaction['classification'],
-      });
-      setTxn(updated);
-    } catch (e) {
-      Alert.alert('Error', e instanceof Error ? e.message : 'Failed');
-    }
-  };
-
-  if (loading) {
+  if (!item || !cat) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator color="#38bdf8" />
+      <View style={{ flex: 1, backgroundColor: colors.background }}>
+        <AppHeader title="Transaction" onBack={() => router.back()} />
+        <Text style={{ color: colors.textSecondary, padding: 20 }}>Transaction not found.</Text>
       </View>
     );
   }
-
-  if (!txn) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.muted}>Transaction not found</Text>
-      </View>
-    );
-  }
-
-  const label = txn.normalized_merchant || txn.merchant_hint || 'Unknown';
 
   return (
-    <ScrollView style={styles.container}>
-      <Text style={styles.amount}>₹{txn.amount.toFixed(2)}</Text>
-      <Text style={styles.merchant}>{label}</Text>
-      <Text style={styles.meta}>
-        {new Date(txn.occurred_at).toLocaleString()} · {txn.classification || '—'} ·{' '}
-        {txn.category || 'Uncategorized'}
-      </Text>
-      {txn.confidence != null && (
-        <Text style={styles.meta}>AI confidence: {(txn.confidence * 100).toFixed(0)}%</Text>
-      )}
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <AppHeader title="Transaction" onBack={() => router.back()} />
+      <Screen withTabBar={false}>
+        <View style={styles.hero}>
+          <View style={styles.heroRow}>
+            <CategoryIcon category={item.category} merchant={item.merchant} size={56} />
+            <View style={styles.mid}>
+              <Text style={styles.merchant}>{item.merchant}</Text>
+              <Text style={styles.when}>{vaultDateTime(item.date, item.id)}</Text>
+            </View>
+            <Text style={styles.amount}>{formatINRSigned(item.amount, item.type, 2)}</Text>
+          </View>
+          {item.balanceAfter != null ? (
+            <View style={styles.balRow}>
+              <Ionicons name="checkmark-circle" size={16} color={colors.success} />
+              <Text style={styles.bal}>Remaining Bal: {formatINR(item.balanceAfter, true, 2)}</Text>
+            </View>
+          ) : null}
+        </View>
 
-      <Text style={styles.section}>Classification</Text>
-      <View style={styles.chips}>
-        {CLASSIFICATIONS.map((c) => (
-          <Text
-            key={c.id}
-            style={[styles.chip, txn.classification === c.id && styles.chipActive]}
-            onPress={() => setClassification(c.id)}
-          >
-            {c.label}
-          </Text>
-        ))}
-      </View>
+        <CategoryGrid
+          selected={item.category}
+          onSelect={(category) => {
+            void updateTransaction(item.id, { category });
+          }}
+        />
 
-      <Text style={styles.section}>Category override</Text>
-      <View style={styles.chips}>
-        {CATEGORIES.map((cat) => (
-          <Text
-            key={cat}
-            style={[styles.chip, txn.category === cat && styles.chipActive]}
-            onPress={() => overrideCategory(cat)}
-          >
-            {cat}
-          </Text>
-        ))}
-      </View>
+        <Text style={styles.kicker}>Full SMS (editable)</Text>
+        <TextInput
+          multiline
+          value={note || bankSms(item)}
+          onChangeText={setNote}
+          onEndEditing={() => void updateTransaction(item.id, { note: note.trim() || undefined })}
+          style={styles.sms}
+          textAlignVertical="top"
+          accessibilityLabel="SMS excerpt"
+        />
 
-      {txn.sms_excerpt && (
-        <>
-          <Text style={styles.section}>SMS excerpt</Text>
-          <Text style={styles.sms}>{txn.sms_excerpt}</Text>
-        </>
-      )}
+        <Text style={styles.kicker}>Merchant name</Text>
+        <TextInput
+          value={item.merchant}
+          onChangeText={(merchant) => void updateTransaction(item.id, { merchant })}
+          style={styles.field}
+          accessibilityLabel="Merchant name"
+        />
 
-      <Text style={styles.deleteBtn} onPress={deleteTxn}>
-        Delete transaction
-      </Text>
-    </ScrollView>
+        <Pressable
+          onPress={() =>
+            Alert.alert('Delete', 'Remove this transaction?', [
+              { text: 'Cancel', style: 'cancel' },
+              {
+                text: 'Delete',
+                style: 'destructive',
+                onPress: async () => {
+                  await removeTransaction(item.id);
+                  router.back();
+                },
+              },
+            ])
+          }
+        >
+          <Text style={styles.delete}>Delete transaction</Text>
+        </Pressable>
+      </Screen>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0f172a', padding: 16 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0f172a' },
-  amount: { color: '#f8fafc', fontSize: 32, fontWeight: '700' },
-  merchant: { color: '#e2e8f0', fontSize: 20, marginTop: 8 },
-  meta: { color: '#94a3b8', marginTop: 8 },
-  muted: { color: '#64748b' },
-  section: { color: '#f8fafc', fontSize: 16, fontWeight: '600', marginTop: 24, marginBottom: 12 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    backgroundColor: '#1e293b',
-    color: '#94a3b8',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 16,
-    overflow: 'hidden',
-  },
-  chipActive: { backgroundColor: '#0369a1', color: '#f8fafc' },
-  sms: { color: '#64748b', lineHeight: 20, fontSize: 13 },
-  deleteBtn: { color: '#ff5252', marginTop: 32, fontSize: 16, textAlign: 'center' },
-});
