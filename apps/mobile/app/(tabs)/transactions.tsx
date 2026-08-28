@@ -14,6 +14,7 @@ import { useRouter } from 'expo-router';
 
 import type { Classification, Transaction } from '@/api/generated';
 import { Fab } from '@/components/Fab';
+import { AnimatedEmoji } from '@/components/AnimatedEmoji';
 import { CategoryChip } from '@/components/CategoryChip';
 import { TransactionRow } from '@/components/TransactionRow';
 import { CATEGORIES } from '@/constants/categories';
@@ -129,7 +130,10 @@ export default function TransactionsScreen() {
               <RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.primary} />
             }
             ListEmptyComponent={
-              <Text style={styles.empty}>No transactions. Import SMS or add one.</Text>
+              <View style={styles.emptyWrap}>
+                <AnimatedEmoji emoji="📭" size={44} idle bounceOnMount />
+                <Text style={styles.empty}>No transactions. Import SMS or add one.</Text>
+              </View>
             }
             renderItem={({ item }) => (
               <TransactionRow
@@ -157,5 +161,6 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   filters: { maxHeight: 44, marginBottom: 8 },
-  empty: { color: colors.textMuted, marginTop: 24, textAlign: 'center' },
+  empty: { color: colors.textMuted, marginTop: 12, textAlign: 'center' },
+  emptyWrap: { alignItems: 'center', marginTop: 40 },
 });

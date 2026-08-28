@@ -12,6 +12,7 @@ import { useRouter } from 'expo-router';
 
 import type { Transaction } from '@/api/generated';
 import { fetchAnomalies, isAnomaly, type AnomalyInfo } from '@/agents/spendGuard';
+import { AnimatedEmoji } from '@/components/AnimatedEmoji';
 import { TransactionRow } from '@/components/TransactionRow';
 import { useApp } from '@/context/AppContext';
 import { useDateRange } from '@/hooks/useDateRange';
@@ -87,7 +88,10 @@ export default function ReviewScreen() {
             <RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.primary} />
           }
           ListEmptyComponent={
-            <Text style={styles.empty}>Nothing needs review. Great job!</Text>
+            <View style={styles.emptyWrap}>
+              <AnimatedEmoji emoji="🎉" size={48} idle bounceOnMount />
+              <Text style={styles.empty}>Nothing needs review. Great job!</Text>
+            </View>
           }
           renderItem={({ item }) => (
             <TransactionRow
@@ -107,5 +111,6 @@ const styles = StyleSheet.create({
   subtitle: { color: colors.textMuted, marginBottom: 12 },
   alert: { color: colors.danger, marginBottom: 8, fontWeight: '600' },
   link: { color: colors.accent, marginBottom: 12 },
-  empty: { color: colors.textMuted, marginTop: 24, textAlign: 'center' },
+  empty: { color: colors.textMuted, marginTop: 12, textAlign: 'center' },
+  emptyWrap: { alignItems: 'center', marginTop: 40 },
 });

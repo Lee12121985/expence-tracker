@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   Alert,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,8 +14,11 @@ import { Button, SegmentedButtons } from 'react-native-paper';
 
 import type { Classification } from '@/api/generated';
 import { parseExpenseText } from '@/agents/speakTrack';
+import { AnimatedEmoji } from '@/components/AnimatedEmoji';
 import { CategoryChip } from '@/components/CategoryChip';
+import { EmojiBurst } from '@/components/EmojiBurst';
 import { CATEGORIES } from '@/constants/categories';
+import { emojiForCategory } from '@/constants/emojis';
 import { useApp } from '@/context/AppContext';
 import { colors } from '@/theme/theme';
 
@@ -30,6 +34,8 @@ export default function AddExpenseScreen() {
   const [showDate, setShowDate] = useState(false);
   const [voiceText, setVoiceText] = useState('');
   const [saving, setSaving] = useState(false);
+  const [heroPlay, setHeroPlay] = useState(0);
+  const [burst, setBurst] = useState(false);
 
   const applySpeakTrack = async () => {
     if (!api || !voiceText.trim()) return;
@@ -68,9 +74,12 @@ export default function AddExpenseScreen() {
         note: note.trim() || undefined,
         occurred_at: date.toISOString(),
       });
-      Alert.alert('Saved', 'Transaction added.', [
-        { text: 'OK', onPress: () => router.back() },
-      ]);
+      setBurst(true);
+      setTimeout(() => {
+        Alert.alert('Saved', 'Transaction added.', [
+          { text: 'OK', onPress: () => router.back() },
+        ]);
+      }, 450);
     } catch (e) {
       Alert.alert('Error', e instanceof Error ? e.message : 'Failed to save');
     } finally {
@@ -78,8 +87,26 @@ export default function AddExpenseScreen() {
     }
   };
 
+  const heroEmoji = mode === 'income' ? '🥳' : emojiForCategory(category);
+
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <View style={styles.wrap}>
+      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <Pressable
+        style={styles.hero}
+        onPress={() => setHeroPlay((n) => n + 1)}
+        accessibilityRole="button"
+        accessibilityLabel="Play category emoji animation"
+      >
+        <AnimatedEmoji
+          emoji={heroEmoji}
+          size={64}
+          idle
+          playId={heroPlay}
+          bounceOnMount
+        />
+      </Pressable>
+      <Text style={styles.hint}>Tap the emoji · it wiggles</Text>
       <Text style={styles.heading}>Add transaction</Text>
 
       <Text style={styles.label}>SpeakTrack (type expense)</Text>
@@ -97,7 +124,10 @@ export default function AddExpenseScreen() {
       <Text style={[styles.label, { marginTop: 20 }]}>Type</Text>
       <SegmentedButtons
         value={mode}
-        onValueChange={(v) => setMode(v as 'expense' | 'income')}
+        onValueChange={(v) => {
+          setMode(v as 'expense' | 'income');
+          setHeroPlay((n) => n + 1);
+        }}
         buttons={[
           { value: 'expense', label: 'Expense' },
           { value: 'income', label: 'Income' },
@@ -129,7 +159,10 @@ export default function AddExpenseScreen() {
             key={c}
             label={c}
             selected={category === c}
-            onPress={() => setCategory(c)}
+            onPress={() => {
+              setCategory(c);
+              setHeroPlay((n) => n + 1);
+            }}
           />
         ))}
       </View>
@@ -169,13 +202,24 @@ export default function AddExpenseScreen() {
       >
         Save
       </Button>
-    </ScrollView>
+      </ScrollView>
+      <EmojiBurst emoji={heroEmoji} active={burst} onComplete={() => setBurst(false)} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  wrap: { flex: 1, backgroundColor: colors.background },
   container: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, paddingBottom: 40 },
+  hero: { alignSelf: 'center', marginTop: 8, padding: 8 },
+  hint: {
+    color: colors.textMuted,
+    textAlign: 'center',
+    fontSize: 12,
+    marginBottom: 8,
+    marginTop: 4,
+  },
   heading: { color: colors.text, fontSize: 22, fontWeight: '700', marginBottom: 16 },
   label: { color: colors.textMuted, marginBottom: 6, marginTop: 8 },
   input: {
