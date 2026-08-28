@@ -12,16 +12,31 @@ export function hashExternalId(
 
 export function extractAmount(text: string): number | null {
   const patterns = [
-    /(?:rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)/i,
-    /([\d,]+(?:\.\d{1,2})?)\s*(?:rs\.?|inr)/i,
-    /debited\s+(?:by\s+)?(?:rs\.?|inr)?\s*([\d,]+(?:\.\d{1,2})?)/i,
-    /credited\s+(?:by\s+)?(?:rs\.?|inr)?\s*([\d,]+(?:\.\d{1,2})?)/i,
+    /(?:rs\.?|inr|usd|eur|gbp|aed|sgd|aud|cad)\s*([\d,]+(?:\.\d{1,2})?)/i,
+    /([\d,]+(?:\.\d{1,2})?)\s*(?:rs\.?|inr|usd|eur|gbp|aed|sgd|aud|cad)/i,
+    /(?:\$|€|£|₹|¥)\s*([\d,]+(?:\.\d{1,2})?)/,
+    /debited\s+(?:by\s+)?(?:rs\.?|inr|usd|\$)?\s*([\d,]+(?:\.\d{1,2})?)/i,
+    /credited\s+(?:by\s+)?(?:rs\.?|inr|usd|\$)?\s*([\d,]+(?:\.\d{1,2})?)/i,
   ];
   for (const p of patterns) {
     const m = text.match(p);
     if (m) return parseFloat(m[1].replace(/,/g, ''));
   }
   return null;
+}
+
+export function extractCurrency(text: string, fallback = 'USD'): string {
+  const lower = text.toLowerCase();
+  if (/₹|\binr\b/.test(lower) || /\brs\.?\b/i.test(text)) return 'INR';
+  if (/€|\beur\b|\beuro/.test(lower)) return 'EUR';
+  if (/£|\bgbp\b|\bpound/.test(lower)) return 'GBP';
+  if (/\baed\b|\bdhs\b|\bdirham/.test(lower)) return 'AED';
+  if (/\bsgd\b/.test(lower)) return 'SGD';
+  if (/\baud\b/.test(lower)) return 'AUD';
+  if (/\bcad\b/.test(lower)) return 'CAD';
+  if (/¥|\bjpy\b|\byen\b/.test(lower)) return 'JPY';
+  if (/\busd\b/.test(lower) || /\$/.test(text)) return 'USD';
+  return fallback;
 }
 
 export function detectTransactionType(text: string): 'debit' | 'credit' | 'unknown' {
@@ -45,7 +60,9 @@ export function extractMerchant(text: string): string | undefined {
 }
 
 export function extractBalance(text: string): number | undefined {
-  const m = text.match(/(?:bal|balance|avl\s*bal)[:\s]*(?:rs\.?|inr)?\s*([\d,]+(?:\.\d{1,2})?)/i);
+  const m = text.match(
+    /(?:bal|balance|avl\s*bal)[:\s]*(?:rs\.?|inr|usd|\$|€|£|₹)?\s*([\d,]+(?:\.\d{1,2})?)/i
+  );
   if (m) return parseFloat(m[1].replace(/,/g, ''));
   return undefined;
 }
@@ -61,7 +78,8 @@ export function matchesBankSender(address: string, allowed: string[]): boolean {
 
 export function baseParse(
   sms: SmsMessage,
-  bankId: string
+  _bankId: string,
+  fallbackCurrency = 'USD'
 ): import('./types').ParsedSmsTransaction | null {
   const amount = extractAmount(sms.body);
   if (amount === null || amount <= 0) return null;
@@ -75,7 +93,7 @@ export function baseParse(
   return {
     external_id: hashExternalId(sms.address, sms.date, amount, sms.body),
     amount,
-    currency: 'INR',
+    currency: extractCurrency(sms.body, fallbackCurrency),
     transaction_type,
     merchant_hint,
     sms_excerpt: sms.body.slice(0, 500),

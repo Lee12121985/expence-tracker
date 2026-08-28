@@ -10,14 +10,17 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import type { Transaction } from '@/api/generated';
+import { AppButton } from '@/components/AppButton';
 import { CATEGORIES } from '@/constants/categories';
 import { CLASSIFICATIONS } from '@/constants/classifications';
 import { useApp } from '@/context/AppContext';
+import { colors, radius, spacing } from '@/theme/theme';
+import { formatDateTime, titleCase } from '@/utils/format';
 
 export default function TransactionDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { api, ready } = useApp();
+  const { api, ready, formatMoney } = useApp();
   const [txn, setTxn] = useState<Transaction | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -81,7 +84,7 @@ export default function TransactionDetailScreen() {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color="#38bdf8" />
+        <ActivityIndicator color={colors.primary} />
       </View>
     );
   }
@@ -95,17 +98,23 @@ export default function TransactionDetailScreen() {
   }
 
   const label = txn.normalized_merchant || txn.merchant_hint || 'Unknown';
+  const isCredit = txn.transaction_type === 'credit';
 
   return (
-    <ScrollView style={styles.container}>
-      <Text style={styles.amount}>₹{txn.amount.toFixed(2)}</Text>
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <Text style={[styles.amount, isCredit && styles.credit]}>
+        {isCredit ? '+' : '−'}
+        {formatMoney(txn.amount, txn.currency)}
+      </Text>
       <Text style={styles.merchant}>{label}</Text>
       <Text style={styles.meta}>
-        {new Date(txn.occurred_at).toLocaleString()} · {txn.classification || '—'} ·{' '}
+        {formatDateTime(txn.occurred_at)} · {titleCase(txn.classification || '—')} ·{' '}
         {txn.category || 'Uncategorized'}
       </Text>
       {txn.confidence != null && (
-        <Text style={styles.meta}>AI confidence: {(txn.confidence * 100).toFixed(0)}%</Text>
+        <Text style={styles.meta}>
+          AI confidence: {(txn.confidence * 100).toFixed(0)}%
+        </Text>
       )}
 
       <Text style={styles.section}>Classification</Text>
@@ -121,7 +130,7 @@ export default function TransactionDetailScreen() {
         ))}
       </View>
 
-      <Text style={styles.section}>Category override</Text>
+      <Text style={styles.section}>Category</Text>
       <View style={styles.chips}>
         {CATEGORIES.map((cat) => (
           <Text
@@ -136,36 +145,72 @@ export default function TransactionDetailScreen() {
 
       {txn.sms_excerpt && (
         <>
-          <Text style={styles.section}>SMS excerpt</Text>
-          <Text style={styles.sms}>{txn.sms_excerpt}</Text>
+          <Text style={styles.section}>Message excerpt</Text>
+          <View style={styles.smsCard}>
+            <Text style={styles.sms}>{txn.sms_excerpt}</Text>
+          </View>
         </>
       )}
 
-      <Text style={styles.deleteBtn} onPress={deleteTxn}>
-        Delete transaction
-      </Text>
+      <AppButton
+        title="Delete transaction"
+        variant="danger"
+        onPress={deleteTxn}
+        style={{ marginTop: 32 }}
+      />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0f172a', padding: 16 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0f172a' },
-  amount: { color: '#f8fafc', fontSize: 32, fontWeight: '700' },
-  merchant: { color: '#e2e8f0', fontSize: 20, marginTop: 8 },
-  meta: { color: '#94a3b8', marginTop: 8 },
-  muted: { color: '#64748b' },
-  section: { color: '#f8fafc', fontSize: 16, fontWeight: '600', marginTop: 24, marginBottom: 12 },
+  container: { flex: 1, backgroundColor: colors.background },
+  content: { padding: spacing.lg, paddingBottom: 40 },
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: colors.background,
+  },
+  amount: {
+    color: colors.expense,
+    fontSize: 34,
+    fontWeight: '700',
+    letterSpacing: -0.6,
+  },
+  credit: { color: colors.income },
+  merchant: { color: colors.text, fontSize: 20, marginTop: 8, fontWeight: '600' },
+  meta: { color: colors.textMuted, marginTop: 8, lineHeight: 20 },
+  muted: { color: colors.textSubtle },
+  section: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: '700',
+    marginTop: 24,
+    marginBottom: 12,
+  },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
-    backgroundColor: '#1e293b',
-    color: '#94a3b8',
+    backgroundColor: colors.chip,
+    color: colors.textMuted,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 16,
     overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  chipActive: { backgroundColor: '#0369a1', color: '#f8fafc' },
-  sms: { color: '#64748b', lineHeight: 20, fontSize: 13 },
-  deleteBtn: { color: '#ff5252', marginTop: 32, fontSize: 16, textAlign: 'center' },
+  chipActive: {
+    backgroundColor: colors.primary,
+    color: '#042F2E',
+    borderColor: colors.primary,
+    fontWeight: '700',
+  },
+  smsCard: {
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  sms: { color: colors.textMuted, lineHeight: 20, fontSize: 13 },
 });

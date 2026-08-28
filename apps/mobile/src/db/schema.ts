@@ -11,7 +11,7 @@ export async function getDatabase(): Promise<SQLite.SQLiteDatabase> {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         external_id TEXT NOT NULL UNIQUE,
         amount REAL NOT NULL,
-        currency TEXT NOT NULL DEFAULT 'INR',
+        currency TEXT NOT NULL DEFAULT 'USD',
         transaction_type TEXT NOT NULL,
         merchant_hint TEXT,
         sms_excerpt TEXT,

@@ -12,13 +12,15 @@ import { useRouter } from 'expo-router';
 
 import type { Transaction } from '@/api/generated';
 import { fetchAnomalies, isAnomaly, type AnomalyInfo } from '@/agents/spendGuard';
+import { EmptyState } from '@/components/EmptyState';
 import { TransactionRow } from '@/components/TransactionRow';
 import { useApp } from '@/context/AppContext';
 import { useDateRange } from '@/hooks/useDateRange';
-import { colors } from '@/theme/theme';
+import { colors, radius, spacing } from '@/theme/theme';
+import { formatDate } from '@/utils/format';
 
 export default function ReviewScreen() {
-  const { api, ready } = useApp();
+  const { api, ready, formatMoney } = useApp();
   const { fromStr, toStr } = useDateRange();
   const router = useRouter();
   const [items, setItems] = useState<Transaction[]>([]);
@@ -65,12 +67,15 @@ export default function ReviewScreen() {
   return (
     <View style={styles.container}>
       <Text style={styles.subtitle}>
-        Low-confidence categorizations and SpendGuard alerts
+        Low-confidence categories and unusual spending alerts
       </Text>
       {anomalies.length > 0 && (
-        <Text style={styles.alert}>
-          SpendGuard: {anomalies.length} unusual transaction(s) detected
-        </Text>
+        <View style={styles.alert}>
+          <Text style={styles.alertText}>
+            SpendGuard found {anomalies.length} unusual transaction
+            {anomalies.length === 1 ? '' : 's'}
+          </Text>
+        </View>
       )}
       {items.length > 0 && (
         <Text style={styles.link} onPress={recategorizeAll}>
@@ -87,11 +92,17 @@ export default function ReviewScreen() {
             <RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.primary} />
           }
           ListEmptyComponent={
-            <Text style={styles.empty}>Nothing needs review. Great job!</Text>
+            <EmptyState
+              icon="checkmark-circle-outline"
+              title="You're all caught up"
+              subtitle="Nothing needs review right now."
+            />
           }
           renderItem={({ item }) => (
             <TransactionRow
               item={item}
+              amountLabel={formatMoney(item.amount, item.currency)}
+              dateLabel={formatDate(item.occurred_at)}
               anomaly={isAnomaly(anomalies, item.id)}
               onPress={() => router.push(`/transaction/${item.id}`)}
             />
@@ -103,9 +114,20 @@ export default function ReviewScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background, padding: 16 },
-  subtitle: { color: colors.textMuted, marginBottom: 12 },
-  alert: { color: colors.danger, marginBottom: 8, fontWeight: '600' },
-  link: { color: colors.accent, marginBottom: 12 },
-  empty: { color: colors.textMuted, marginTop: 24, textAlign: 'center' },
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+    padding: spacing.lg,
+  },
+  subtitle: { color: colors.textMuted, marginBottom: 12, lineHeight: 20 },
+  alert: {
+    backgroundColor: 'rgba(251, 113, 133, 0.12)',
+    borderRadius: radius.md,
+    padding: 12,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(251, 113, 133, 0.28)',
+  },
+  alertText: { color: colors.danger, fontWeight: '600' },
+  link: { color: colors.accent, marginBottom: 12, fontWeight: '600' },
 });

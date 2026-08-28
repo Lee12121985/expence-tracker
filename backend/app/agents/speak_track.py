@@ -7,7 +7,8 @@ from app.agents import expense_brain
 
 
 _AMOUNT_RE = re.compile(
-    r"(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d+)?)|([\d,]+(?:\.\d+)?)\s*(?:rs|inr|₹)?",
+    r"(?:rs\.?|inr|usd|eur|gbp|aed|sgd|\$|€|£|₹|¥)\s*([\d,]+(?:\.\d+)?)|"
+    r"([\d,]+(?:\.\d+)?)\s*(?:rs|inr|usd|eur|gbp|dollars?|euros?|pounds?)?",
     re.I,
 )
 _INCOME_RE = re.compile(r"\b(salary|received|credited|income)\b", re.I)

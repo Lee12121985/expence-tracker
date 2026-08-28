@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { colors } from '@/theme/theme';
+import { colors, radius } from '@/theme/theme';
 
 interface Props {
   label: string;
@@ -21,10 +21,10 @@ export function CategoryChip({ label, selected, onPress }: Props) {
 
 const styles = StyleSheet.create({
   chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    backgroundColor: colors.card,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: radius.full,
+    backgroundColor: colors.chip,
     borderWidth: 1,
     borderColor: colors.border,
     marginRight: 8,
@@ -34,6 +34,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
-  text: { color: colors.textMuted, fontSize: 13 },
-  textSelected: { color: '#000', fontWeight: '600' },
+  text: { color: colors.textMuted, fontSize: 13, fontWeight: '500' },
+  textSelected: { color: '#042F2E', fontWeight: '700' },
 });

@@ -81,7 +81,10 @@ def _check_row(db: Session, user_id: str, row: TransactionModel) -> dict:
     if row.amount > threshold:
         return {
             "is_anomaly": True,
-            "reason": f"Amount ₹{row.amount:.0f} is unusually high vs avg ₹{avg:.0f} for {merchant}",
+            "reason": (
+                f"Amount {row.amount:.0f} {row.currency} is unusually high "
+                f"vs avg {avg:.0f} {row.currency} for {merchant}"
+            ),
             "transaction_id": row.id,
         }
     return {"is_anomaly": False}
