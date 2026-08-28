@@ -1,29 +1,35 @@
 import { Dimensions, StyleSheet, Text, View } from 'react-native';
 import { BarChart, PieChart } from 'react-native-chart-kit';
 
-import { colors } from '@/theme/theme';
+import { colors, radius, spacing } from '@/theme/theme';
 
 const chartWidth = Dimensions.get('window').width - 32;
 
-const chartConfig = {
-  backgroundColor: colors.card,
-  backgroundGradientFrom: colors.card,
-  backgroundGradientTo: colors.card,
-  decimalPlaces: 0,
-  color: (opacity = 1) => `rgba(0, 184, 148, ${opacity})`,
-  labelColor: () => colors.textMuted,
-  propsForBackgroundLines: { stroke: colors.border },
-};
+function chartConfig(symbol: string) {
+  return {
+    backgroundColor: colors.card,
+    backgroundGradientFrom: colors.card,
+    backgroundGradientTo: colors.card,
+    decimalPlaces: 0,
+    color: (opacity = 1) => `rgba(45, 212, 191, ${opacity})`,
+    labelColor: () => colors.textMuted,
+    propsForBackgroundLines: { stroke: colors.border },
+    formatYLabel: (y: string) => y,
+    barPercentage: 0.55,
+    propsForLabels: { fontSize: 10 },
+    yAxisLabel: symbol,
+  };
+}
 
 const PIE_COLORS = [
-  '#00b894',
-  '#ff6384',
-  '#36a2eb',
-  '#ffce56',
-  '#9966ff',
-  '#ff9f40',
-  '#4bc0c0',
-  '#c9cbcf',
+  '#2DD4BF',
+  '#FB7185',
+  '#38BDF8',
+  '#FBBF24',
+  '#A78BFA',
+  '#F97316',
+  '#34D399',
+  '#94A3B8',
 ];
 
 interface PieProps {
@@ -36,7 +42,7 @@ export function PieChartCard({ title, data }: PieProps) {
     return (
       <View style={styles.card}>
         <Text style={styles.title}>{title}</Text>
-        <Text style={styles.empty}>No data for this period</Text>
+        <Text style={styles.empty}>No spending in this period</Text>
       </View>
     );
   }
@@ -47,7 +53,7 @@ export function PieChartCard({ title, data }: PieProps) {
         data={data}
         width={chartWidth}
         height={200}
-        chartConfig={chartConfig}
+        chartConfig={chartConfig('')}
         accessor="population"
         backgroundColor="transparent"
         paddingLeft="8"
@@ -61,14 +67,15 @@ interface BarProps {
   title: string;
   labels: string[];
   values: number[];
+  symbol?: string;
 }
 
-export function BarChartCard({ title, labels, values }: BarProps) {
+export function BarChartCard({ title, labels, values, symbol = '' }: BarProps) {
   if (values.length === 0) {
     return (
       <View style={styles.card}>
         <Text style={styles.title}>{title}</Text>
-        <Text style={styles.empty}>No data for this period</Text>
+        <Text style={styles.empty}>No spending in this period</Text>
       </View>
     );
   }
@@ -82,9 +89,10 @@ export function BarChartCard({ title, labels, values }: BarProps) {
         }}
         width={chartWidth}
         height={220}
-        chartConfig={chartConfig}
+        chartConfig={chartConfig(symbol)}
         style={styles.chart}
-        yAxisLabel="₹"
+        yAxisLabel={symbol}
+        yAxisSuffix=""
         fromZero
       />
     </View>
@@ -106,12 +114,19 @@ export function categoryToPieData(
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    marginBottom: spacing.lg,
     overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  title: { color: colors.text, fontSize: 16, fontWeight: '600', marginBottom: 8 },
+  title: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
   empty: { color: colors.textMuted, paddingVertical: 24 },
   chart: { borderRadius: 8, marginLeft: -8 },
 });

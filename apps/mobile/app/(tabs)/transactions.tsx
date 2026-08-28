@@ -7,23 +7,25 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import type { Classification, Transaction } from '@/api/generated';
+import { EmptyState } from '@/components/EmptyState';
 import { Fab } from '@/components/Fab';
 import { CategoryChip } from '@/components/CategoryChip';
+import { SearchBar } from '@/components/SearchBar';
 import { TransactionRow } from '@/components/TransactionRow';
 import { CATEGORIES } from '@/constants/categories';
 import { CLASSIFICATIONS } from '@/constants/classifications';
 import { useApp } from '@/context/AppContext';
 import { useDateRange } from '@/hooks/useDateRange';
-import { colors } from '@/theme/theme';
+import { colors, spacing } from '@/theme/theme';
+import { formatDate } from '@/utils/format';
 
 export default function TransactionsScreen() {
-  const { api, ready } = useApp();
+  const { api, ready, formatMoney } = useApp();
   const { fromStr, toStr } = useDateRange();
   const router = useRouter();
   const [items, setItems] = useState<Transaction[]>([]);
@@ -82,12 +84,10 @@ export default function TransactionsScreen() {
   return (
     <View style={styles.wrap}>
       <View style={styles.container}>
-        <TextInput
-          style={styles.search}
-          placeholder="Search merchant or category"
-          placeholderTextColor={colors.textMuted}
+        <SearchBar
           value={query}
           onChangeText={setQuery}
+          placeholder="Search merchant or category"
         />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filters}>
           <CategoryChip
@@ -129,11 +129,17 @@ export default function TransactionsScreen() {
               <RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.primary} />
             }
             ListEmptyComponent={
-              <Text style={styles.empty}>No transactions. Import SMS or add one.</Text>
+              <EmptyState
+                icon="receipt-outline"
+                title="No transactions"
+                subtitle="Import bank messages or tap + to add one."
+              />
             }
             renderItem={({ item }) => (
               <TransactionRow
                 item={item}
+                amountLabel={formatMoney(item.amount, item.currency)}
+                dateLabel={formatDate(item.occurred_at)}
                 onPress={() => router.push(`/transaction/${item.id}`)}
                 onLongPress={() => onDelete(item)}
               />
@@ -148,14 +154,6 @@ export default function TransactionsScreen() {
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: colors.background },
-  container: { flex: 1, padding: 16, paddingBottom: 88 },
-  search: {
-    backgroundColor: colors.card,
-    borderRadius: 8,
-    padding: 12,
-    color: colors.text,
-    marginBottom: 8,
-  },
+  container: { flex: 1, padding: spacing.lg, paddingBottom: 88 },
   filters: { maxHeight: 44, marginBottom: 8 },
-  empty: { color: colors.textMuted, marginTop: 24, textAlign: 'center' },
 });

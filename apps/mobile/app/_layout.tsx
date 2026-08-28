@@ -3,22 +3,29 @@ import { StatusBar } from 'expo-status-bar';
 import { PaperProvider } from 'react-native-paper';
 
 import { AppProvider } from '@/context/AppContext';
-import { appTheme } from '@/theme/theme';
+import { appTheme, colors } from '@/theme/theme';
 
 export default function RootLayout() {
   return (
     <PaperProvider theme={appTheme}>
       <AppProvider>
         <StatusBar style="light" />
-        <Stack screenOptions={{ headerShown: false }}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.background },
+          }}
+        >
           <Stack.Screen name="(tabs)" />
           <Stack.Screen
             name="expense/add"
             options={{
               headerShown: true,
               title: 'Add transaction',
-              headerStyle: { backgroundColor: '#121212' },
-              headerTintColor: '#ffffff',
+              headerStyle: { backgroundColor: colors.header },
+              headerTintColor: colors.text,
+              headerShadowVisible: false,
+              headerTitleStyle: { fontWeight: '700' },
             }}
           />
           <Stack.Screen
@@ -26,8 +33,10 @@ export default function RootLayout() {
             options={{
               headerShown: true,
               title: 'Transaction',
-              headerStyle: { backgroundColor: '#121212' },
-              headerTintColor: '#ffffff',
+              headerStyle: { backgroundColor: colors.header },
+              headerTintColor: colors.text,
+              headerShadowVisible: false,
+              headerTitleStyle: { fontWeight: '700' },
             }}
           />
         </Stack>

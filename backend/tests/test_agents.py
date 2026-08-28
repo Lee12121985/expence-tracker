@@ -23,6 +23,16 @@ def test_invoke_speak_track():
     assert data["result"]["amount"] == 250
 
 
+def test_invoke_speak_track_usd():
+    r = client.post(
+        "/v1/agents/invoke",
+        json={"agent": "speak_track", "payload": {"text": "Spent $25 on coffee"}},
+        headers={"X-User-Id": USER},
+    )
+    assert r.status_code == 200
+    assert r.json()["result"]["amount"] == 25
+
+
 def test_invoke_money_mind():
     r = client.post(
         "/v1/agents/invoke",

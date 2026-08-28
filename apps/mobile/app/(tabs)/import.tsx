@@ -1,23 +1,19 @@
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Button,
-  Platform,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 
+import { AppButton } from '@/components/AppButton';
 import { useApp } from '@/context/AppContext';
 import { useDateRange } from '@/hooks/useDateRange';
 import {
   importSmsRange,
   type ImportProgress,
 } from '@/services/importService';
+import { colors, radius, spacing } from '@/theme/theme';
+import { formatDate } from '@/utils/format';
 
 export default function ImportScreen() {
-  const { api, bankSenders, ready } = useApp();
+  const { api, bankSenders, ready, currency } = useApp();
   const { from, to, setFrom, setTo } = useDateRange();
   const [progress, setProgress] = useState<ImportProgress | null>(null);
   const [showFrom, setShowFrom] = useState(false);
@@ -27,7 +23,14 @@ export default function ImportScreen() {
   const runImport = async () => {
     if (!ready) return;
     setRunning(true);
-    const result = await importSmsRange(from, to, bankSenders, api, setProgress);
+    const result = await importSmsRange(
+      from,
+      to,
+      bankSenders,
+      api,
+      setProgress,
+      currency
+    );
     setProgress(result);
     setRunning(false);
   };
@@ -35,59 +38,75 @@ export default function ImportScreen() {
   if (Platform.OS !== 'android') {
     return (
       <View style={styles.container}>
-        <Text style={styles.warn}>
-          SMS import is Android-only. Use a physical device or emulator with bank SMS.
-        </Text>
+        <View style={styles.card}>
+          <Text style={styles.title}>SMS import</Text>
+          <Text style={styles.warn}>
+            Bank message import is available on Android. Use a physical device
+            or emulator that can receive SMS from your bank.
+          </Text>
+        </View>
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Import bank SMS</Text>
+      <Text style={styles.kicker}>BANK MESSAGES</Text>
+      <Text style={styles.title}>Import SMS</Text>
       <Text style={styles.desc}>
-        Reads transaction SMS between selected dates, parses amounts and merchants,
-        then syncs to the server for AI categorization.
+        Reads bank messages in the date range, extracts amounts and merchants,
+        then syncs them for categorization. Works with senders listed in
+        Settings.
       </Text>
 
-      <Text style={styles.label}>From</Text>
-      <Button title={from.toDateString()} onPress={() => setShowFrom(true)} />
-      {showFrom && (
-        <DateTimePicker
-          value={from}
-          mode="date"
-          onChange={(_, d) => {
-            setShowFrom(false);
-            if (d) setFrom(d);
-          }}
+      <View style={styles.card}>
+        <Text style={styles.label}>From</Text>
+        <AppButton
+          title={formatDate(from)}
+          variant="secondary"
+          onPress={() => setShowFrom(true)}
         />
-      )}
-
-      <Text style={[styles.label, { marginTop: 16 }]}>To</Text>
-      <Button title={to.toDateString()} onPress={() => setShowTo(true)} />
-      {showTo && (
-        <DateTimePicker
-          value={to}
-          mode="date"
-          onChange={(_, d) => {
-            setShowTo(false);
-            if (d) setTo(d);
-          }}
-        />
-      )}
-
-      <View style={styles.btnWrap}>
-        {running ? (
-          <ActivityIndicator color="#38bdf8" />
-        ) : (
-          <Button title="Import & Sync" onPress={runImport} color="#38bdf8" />
+        {showFrom && (
+          <DateTimePicker
+            value={from}
+            mode="date"
+            onChange={(_, d) => {
+              setShowFrom(false);
+              if (d) setFrom(d);
+            }}
+          />
         )}
+
+        <Text style={[styles.label, { marginTop: 16 }]}>To</Text>
+        <AppButton
+          title={formatDate(to)}
+          variant="secondary"
+          onPress={() => setShowTo(true)}
+        />
+        {showTo && (
+          <DateTimePicker
+            value={to}
+            mode="date"
+            onChange={(_, d) => {
+              setShowTo(false);
+              if (d) setTo(d);
+            }}
+          />
+        )}
+
+        <AppButton
+          title="Import & sync"
+          onPress={runImport}
+          loading={running}
+          style={{ marginTop: 20 }}
+        />
       </View>
 
       {progress && (
         <View style={styles.progress}>
+          <Text style={styles.progressTitle}>Last import</Text>
           <Text style={styles.progressText}>Phase: {progress.phase}</Text>
-          <Text style={styles.progressText}>SMS found: {progress.totalSms}</Text>
+          <Text style={styles.progressText}>Messages found: {progress.totalSms}</Text>
           <Text style={styles.progressText}>Parsed: {progress.parsed}</Text>
           <Text style={styles.progressText}>Synced: {progress.synced}</Text>
           {progress.errors.map((e, i) => (
@@ -102,13 +121,57 @@ export default function ImportScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0f172a', padding: 16 },
-  title: { color: '#f8fafc', fontSize: 22, fontWeight: '700' },
-  desc: { color: '#94a3b8', marginTop: 8, lineHeight: 20, marginBottom: 24 },
-  label: { color: '#94a3b8', marginBottom: 8 },
-  btnWrap: { marginTop: 24 },
-  progress: { marginTop: 24, padding: 16, backgroundColor: '#1e293b', borderRadius: 8 },
-  progressText: { color: '#e2e8f0', marginBottom: 4 },
-  error: { color: '#f87171', marginTop: 4 },
-  warn: { color: '#fbbf24', lineHeight: 22 },
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+    padding: spacing.lg,
+  },
+  kicker: {
+    color: colors.textSubtle,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+  title: {
+    color: colors.text,
+    fontSize: 22,
+    fontWeight: '700',
+    marginTop: 4,
+  },
+  desc: {
+    color: colors.textMuted,
+    marginTop: 8,
+    lineHeight: 21,
+    marginBottom: 20,
+  },
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  label: {
+    color: colors.textSubtle,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    marginBottom: 8,
+  },
+  progress: {
+    marginTop: 20,
+    padding: spacing.lg,
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  progressTitle: {
+    color: colors.text,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+  progressText: { color: colors.textMuted, marginBottom: 4 },
+  error: { color: colors.danger, marginTop: 4 },
+  warn: { color: '#FBBF24', lineHeight: 22, marginTop: 8 },
 });

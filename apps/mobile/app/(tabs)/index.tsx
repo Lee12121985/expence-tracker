@@ -11,15 +11,17 @@ import { useRouter } from 'expo-router';
 
 import type { SummaryResponse, Transaction } from '@/api/generated';
 import { fetchInsights, type MoneyMindInsight } from '@/agents/moneyMind';
+import { EmptyState } from '@/components/EmptyState';
 import { Fab } from '@/components/Fab';
 import { SummaryCard } from '@/components/SummaryCard';
 import { TransactionRow } from '@/components/TransactionRow';
 import { useApp } from '@/context/AppContext';
 import { useDateRange } from '@/hooks/useDateRange';
-import { colors } from '@/theme/theme';
+import { colors, radius, spacing } from '@/theme/theme';
+import { formatDate, formatPeriod } from '@/utils/format';
 
 export default function DashboardScreen() {
-  const { api, ready } = useApp();
+  const { api, ready, formatMoney } = useApp();
   const { fromStr, toStr } = useDateRange();
   const router = useRouter();
   const [summary, setSummary] = useState<SummaryResponse | null>(null);
@@ -55,60 +57,69 @@ export default function DashboardScreen() {
   const maxTotal =
     summary?.by_category.reduce((m, c) => Math.max(m, c.total), 0) ?? 1;
 
-  const fmt = (n: number) =>
-    `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+  const change =
+    summary?.expense_change_pct != null
+      ? `Spending ${summary.expense_change_pct >= 0 ? '+' : ''}${summary.expense_change_pct.toFixed(0)}% vs last period`
+      : summary
+        ? `${summary.transaction_count} transactions`
+        : undefined;
 
   return (
     <View style={styles.wrap}>
       <ScrollView
         style={styles.container}
+        contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.primary} />
         }
       >
-        <Text style={styles.period}>
-          {fromStr} → {toStr}
-        </Text>
+        <Text style={styles.kicker}>This period</Text>
+        <Text style={styles.period}>{formatPeriod(fromStr, toStr)}</Text>
 
         {loading && !summary ? (
           <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
         ) : summary ? (
           <>
             <View style={styles.row}>
-              <SummaryCard label="Expenses" value={fmt(summary.total_expenses)} />
+              <SummaryCard
+                label="Spent"
+                value={formatMoney(summary.total_expenses, undefined)}
+                tone="expense"
+              />
               <SummaryCard
                 label="Income"
-                value={fmt(summary.total_income ?? 0)}
+                value={formatMoney(summary.total_income ?? 0)}
+                tone="income"
               />
             </View>
             <SummaryCard
               label="Net balance"
-              value={fmt(summary.net_balance ?? 0)}
-              sub={
-                summary.expense_change_pct != null
-                  ? `Expenses ${summary.expense_change_pct >= 0 ? '+' : ''}${summary.expense_change_pct.toFixed(0)}% vs prior period`
-                  : `${summary.transaction_count} transactions`
-              }
+              value={formatMoney(summary.net_balance ?? 0)}
+              sub={change}
             />
 
             {insight?.summary_text && (
               <View style={styles.insight}>
-                <Text style={styles.insightLabel}>MoneyMind</Text>
+                <Text style={styles.insightLabel}>MONEYMIND</Text>
                 <Text style={styles.insightText}>{insight.summary_text}</Text>
               </View>
             )}
 
             <Text style={styles.section}>By category</Text>
             {summary.by_category.length === 0 ? (
-              <Text style={styles.empty}>
-                No expenses yet. Import SMS or add a transaction.
-              </Text>
+              <EmptyState
+                icon="wallet-outline"
+                title="No spending yet"
+                subtitle="Add a transaction or import bank messages to see a breakdown."
+              />
             ) : (
               summary.by_category.map((cat) => (
                 <View key={cat.category} style={styles.barRow}>
                   <View style={styles.barHeader}>
                     <Text style={styles.catName}>{cat.category}</Text>
-                    <Text style={styles.catAmt}>₹{cat.total.toFixed(0)}</Text>
+                    <Text style={styles.catAmt}>
+                      {formatMoney(cat.total, undefined)}
+                    </Text>
                   </View>
                   <View style={styles.barTrack}>
                     <View
@@ -127,14 +138,18 @@ export default function DashboardScreen() {
               <TransactionRow
                 key={item.id}
                 item={item}
+                amountLabel={formatMoney(item.amount, item.currency)}
+                dateLabel={formatDate(item.occurred_at)}
                 onPress={() => router.push(`/transaction/${item.id}`)}
               />
             ))}
           </>
         ) : (
-          <Text style={styles.empty}>
-            Connect to the backend in Settings, then import or add transactions.
-          </Text>
+          <EmptyState
+            icon="cloud-offline-outline"
+            title="Connect your workspace"
+            subtitle="Set the API address in Settings, then add or import transactions."
+          />
         )}
       </ScrollView>
       <Fab onPress={() => router.push('/expense/add')} />
@@ -144,36 +159,59 @@ export default function DashboardScreen() {
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: colors.background },
-  container: { flex: 1, padding: 16, paddingBottom: 88 },
-  period: { color: colors.textMuted, marginBottom: 16 },
+  container: { flex: 1 },
+  content: { padding: spacing.lg, paddingBottom: 96 },
+  kicker: {
+    color: colors.textSubtle,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+  period: {
+    color: colors.text,
+    fontSize: 22,
+    fontWeight: '700',
+    marginBottom: spacing.lg,
+    marginTop: 4,
+  },
   row: { flexDirection: 'row', gap: 12 },
   section: {
     color: colors.text,
     fontSize: 18,
-    fontWeight: '600',
+    fontWeight: '700',
     marginTop: 20,
     marginBottom: 12,
   },
   barRow: { marginBottom: 14 },
-  barHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  catName: { color: '#e2e8f0' },
+  barHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  catName: { color: colors.text, fontWeight: '500' },
   catAmt: { color: colors.textMuted },
   barTrack: {
     height: 8,
-    backgroundColor: colors.border,
+    backgroundColor: colors.chip,
     borderRadius: 4,
     overflow: 'hidden',
   },
   barFill: { height: 8, backgroundColor: colors.primary, borderRadius: 4 },
   insight: {
     backgroundColor: colors.card,
-    borderRadius: 12,
+    borderRadius: radius.lg,
     padding: 14,
     marginBottom: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderLeftWidth: 3,
     borderLeftColor: colors.primary,
   },
-  insightLabel: { color: colors.primary, fontSize: 12, fontWeight: '600' },
+  insightLabel: {
+    color: colors.primary,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
   insightText: { color: colors.text, marginTop: 6, lineHeight: 20 },
-  empty: { color: colors.textMuted, marginTop: 24, lineHeight: 22 },
 });

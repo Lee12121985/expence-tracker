@@ -18,7 +18,8 @@ export async function importSmsRange(
   to: Date,
   bankSenders: string[],
   api: ApiClient | null,
-  onProgress?: (p: ImportProgress) => void
+  onProgress?: (p: ImportProgress) => void,
+  fallbackCurrency = 'USD'
 ): Promise<ImportProgress> {
   const progress: ImportProgress = {
     phase: 'reading',
@@ -52,7 +53,7 @@ export async function importSmsRange(
     const seen = new Set<string>();
 
     for (const sms of bankMessages) {
-      const parsed = parseSms(sms);
+      const parsed = parseSms(sms, fallbackCurrency);
       if (!parsed) continue;
       if (seen.has(parsed.external_id)) continue;
       seen.add(parsed.external_id);
