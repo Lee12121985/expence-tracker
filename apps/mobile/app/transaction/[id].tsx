@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AppHeader } from '@/components/AppHeader';
@@ -38,8 +38,16 @@ export default function TransactionDetailScreen() {
   const { transactions, updateTransaction, removeTransaction } = useTransactions();
   const item = transactions.find((t) => t.id === id);
   const [note, setNote] = useState(item?.note ?? '');
+  const [category, setCategory] = useState(item?.category ?? 'other');
 
-  const cat = item ? getCategory(item.category) : null;
+  useEffect(() => {
+    if (item) {
+      setCategory(item.category);
+      setNote(item.note ?? '');
+    }
+  }, [item?.id]);
+
+  const cat = item ? getCategory(category) : null;
   const isIncome = item?.type === 'income';
   const amountColor = isIncome ? colors.success : item?.type === 'transfer' ? colors.cyan : colors.danger;
 
@@ -112,7 +120,7 @@ export default function TransactionDetailScreen() {
       <Screen withTabBar={false}>
         <View style={styles.hero}>
           <View style={styles.heroRow}>
-            <CategoryIcon category={item.category} merchant={item.merchant} size={56} />
+            <CategoryIcon category={category} size={56} />
             <View style={styles.mid}>
               <Text style={styles.merchant}>{item.merchant}</Text>
               <Text style={styles.when}>{vaultDateTime(item.date, item.id)}</Text>
@@ -128,9 +136,10 @@ export default function TransactionDetailScreen() {
         </View>
 
         <CategoryGrid
-          selected={item.category}
-          onSelect={(category) => {
-            void updateTransaction(item.id, { category });
+          selected={category}
+          onSelect={(next) => {
+            setCategory(next);
+            void updateTransaction(item.id, { category: next });
           }}
         />
 
