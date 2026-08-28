@@ -16,13 +16,14 @@ export function FilterChip({ label, active, onPress }: Props) {
     () =>
       StyleSheet.create({
         chip: {
-          height: 36,
-          paddingHorizontal: 16,
+          height: 34,
+          paddingHorizontal: 14,
           borderRadius: radius.pill,
           alignItems: 'center',
           justifyContent: 'center',
           marginRight: 8,
           minWidth: 64,
+          borderWidth: 1,
         },
         label: { ...typography.bodyMedium, fontWeight: '600', fontSize: 13 },
       }),
@@ -37,7 +38,9 @@ export function FilterChip({ label, active, onPress }: Props) {
       accessibilityLabel={label}
       style={[
         styles.chip,
-        { backgroundColor: active ? colors.primary : colors.surfaceMuted },
+        active
+          ? { backgroundColor: colors.primary, borderColor: colors.primary }
+          : { backgroundColor: colors.surface, borderColor: colors.border },
       ]}
     >
       <Text style={[styles.label, { color: active ? colors.onPrimary : colors.text }]}>{label}</Text>

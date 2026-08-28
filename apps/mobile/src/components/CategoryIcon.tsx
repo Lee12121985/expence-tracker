@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { getCategory } from '@/data/categories';
+import { getEmojiSource, hexAlpha } from '@/data/emojis';
 import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
@@ -11,23 +12,12 @@ type Props = {
   merchant?: string;
 };
 
-const MERCHANT_ICONS: Record<string, { icon: keyof typeof Ionicons.glyphMap; color: string; bg: string }> = {
-  Netflix: { icon: 'play', color: '#FFFFFF', bg: '#E50914' },
-  Amazon: { icon: 'bag-handle', color: '#0F172A', bg: '#FF9900' },
-  Zomato: { icon: 'restaurant', color: '#FFFFFF', bg: '#E23744' },
-  Swiggy: { icon: 'fast-food', color: '#0F172A', bg: '#FC8019' },
-  'Uber Ride': { icon: 'car', color: '#FFFFFF', bg: '#1F2937' },
-  Uber: { icon: 'car', color: '#FFFFFF', bg: '#1F2937' },
-  'Electricity Bill': { icon: 'bulb', color: '#0F172A', bg: '#FFAC5A' },
-  Salary: { icon: 'briefcase', color: '#FFFFFF', bg: '#10B981' },
-};
-
 export function CategoryIcon({ category, size = 44, merchant }: Props) {
+  const { mode } = useTheme();
   const cat = getCategory(category);
-  const brand = merchant ? MERCHANT_ICONS[merchant] : undefined;
-  const bg = brand?.bg ?? cat.color;
-  const icon = brand?.icon ?? cat.icon;
-  const iconColor = brand?.color ?? '#FFFFFF';
+  const source = getEmojiSource(cat.id, merchant);
+  const well = hexAlpha(cat.color, mode === 'dark' ? '3D' : '2E');
+  const glyph = Math.round(size * 0.72);
 
   const styles = useMemo(
     () =>
@@ -36,23 +26,19 @@ export function CategoryIcon({ category, size = 44, merchant }: Props) {
           width: size,
           height: size,
           borderRadius: size / 2,
-          backgroundColor: bg,
+          backgroundColor: well,
           alignItems: 'center',
           justifyContent: 'center',
-        },
-        fallback: {
-          backgroundColor: cat.color + '33',
+          borderWidth: 1,
+          borderColor: hexAlpha(cat.color, mode === 'dark' ? '66' : '4D'),
         },
       }),
-    [bg, cat.color, size]
+    [cat.color, mode, size, well]
   );
 
   return (
-    <View
-      style={[styles.wrap, !brand && { backgroundColor: cat.color }]}
-      accessibilityLabel={`${merchant || cat.name} icon`}
-    >
-      <Ionicons name={icon} size={size * 0.46} color={iconColor} />
+    <View style={styles.wrap} accessibilityLabel={`${merchant || cat.name} icon`}>
+      <Image source={source} style={{ width: glyph, height: glyph }} resizeMode="contain" />
     </View>
   );
 }

@@ -121,7 +121,7 @@ export default function DashboardScreen() {
 
         <SectionHeader title="Recent Transactions" actionLabel="View All" onAction={() => router.push('/transactions')} />
         {recent.map((item) => (
-          <TransactionItem key={item.id} item={item} dateMode="relative" />
+          <TransactionItem key={item.id} item={item} />
         ))}
       </Screen>
     </View>

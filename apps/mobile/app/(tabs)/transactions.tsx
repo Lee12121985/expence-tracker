@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AppHeader } from '@/components/AppHeader';
 import { IconButton } from '@/components/CategoryIcon';
@@ -26,7 +26,6 @@ export default function TransactionsScreen() {
   const { transactions } = useTransactions();
   const router = useRouter();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]['id']>('all');
-  const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
 
   const filtered = useMemo(() => {
@@ -34,9 +33,8 @@ export default function TransactionsScreen() {
       if (filter !== 'all' && t.type !== filter) return false;
       if (query.trim()) {
         const q = query.toLowerCase();
-        if (!t.merchant.toLowerCase().includes(q) && !t.category.toLowerCase().includes(q)) {
-          return false;
-        }
+        const hay = `${t.merchant} ${t.category} ${t.amount} ${t.note ?? ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
       }
       return true;
     });
@@ -56,23 +54,25 @@ export default function TransactionsScreen() {
   const styles = useMemo(
     () =>
       StyleSheet.create({
-        chips: { flexDirection: 'row', marginBottom: 16 },
+        chips: { flexDirection: 'row', alignItems: 'center', paddingBottom: 4 },
         monthRow: {
           flexDirection: 'row',
           justifyContent: 'space-between',
           alignItems: 'center',
           marginTop: 8,
-          marginBottom: 4,
+          marginBottom: 10,
         },
         month: { ...typography.h3, color: colors.text },
         monthTotal: { ...typography.bodyMedium, color: colors.warning, fontWeight: '700' },
         search: {
-          backgroundColor: colors.surfaceMuted,
-          borderRadius: 12,
-          paddingHorizontal: 12,
-          height: 40,
+          backgroundColor: colors.surface,
+          borderRadius: 14,
+          paddingHorizontal: 14,
+          height: 44,
           color: colors.text,
           marginBottom: 12,
+          borderWidth: 1,
+          borderColor: colors.border,
         },
       }),
     [colors, typography]
@@ -84,35 +84,30 @@ export default function TransactionsScreen() {
         title="Transactions"
         onBack={() => router.replace('/')}
         right={
-          <>
-            <IconButton
-              name="search-outline"
-              label="Search"
-              onPress={() => setSearchOpen((v) => !v)}
-            />
-            <IconButton
-              name="funnel-outline"
-              label="Filter"
-              onPress={() =>
-                Alert.alert('Filter', 'Use the type chips below to filter All, Income, Expense, or Transfer.')
-              }
-            />
-          </>
+          <IconButton
+            name="funnel-outline"
+            label="Filter"
+            onPress={() =>
+              Alert.alert('Filter', 'Use the type chips below to filter All, Income, Expense, or Transfer.')
+            }
+          />
         }
       />
       <Screen>
-        {searchOpen ? (
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search merchant or category"
-            placeholderTextColor={colors.textTertiary}
-            style={styles.search}
-            autoFocus
-            accessibilityLabel="Search transactions"
-          />
-        ) : null}
-        <View style={styles.chips}>
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search SMS / merchant / amount"
+          placeholderTextColor={colors.textTertiary}
+          style={styles.search}
+          accessibilityLabel="Search transactions"
+        />
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ maxHeight: 44, marginBottom: 16 }}
+          contentContainerStyle={styles.chips}
+        >
           {FILTERS.map((f) => (
             <FilterChip
               key={f.id}
@@ -121,7 +116,7 @@ export default function TransactionsScreen() {
               onPress={() => setFilter(f.id)}
             />
           ))}
-        </View>
+        </ScrollView>
         {groups.length === 0 ? (
           <EmptyState title="No transactions" body="Try another filter or add a transaction." />
         ) : (

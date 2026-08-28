@@ -6,22 +6,23 @@ export type IoniconName = ComponentProps<typeof Ionicons>['name'];
 export type Category = {
   id: string;
   name: string;
+  short: string;
   icon: IoniconName;
   color: string;
   kind: 'expense' | 'income' | 'transfer';
 };
 
 export const CATEGORIES: Category[] = [
-  { id: 'food', name: 'Food & Dining', icon: 'restaurant-outline', color: '#60A5FA', kind: 'expense' },
-  { id: 'shopping', name: 'Shopping', icon: 'bag-handle-outline', color: '#FB7185', kind: 'expense' },
-  { id: 'transport', name: 'Transport', icon: 'car-outline', color: '#FDBA74', kind: 'expense' },
-  { id: 'utilities', name: 'Utilities', icon: 'bulb-outline', color: '#64748B', kind: 'expense' },
-  { id: 'entertainment', name: 'Entertainment', icon: 'film-outline', color: '#818CF8', kind: 'expense' },
-  { id: 'health', name: 'Health', icon: 'medkit-outline', color: '#34D399', kind: 'expense' },
-  { id: 'housing', name: 'Housing', icon: 'home-outline', color: '#A78BFA', kind: 'expense' },
-  { id: 'other', name: 'Others', icon: 'ellipsis-horizontal', color: '#94A3B8', kind: 'expense' },
-  { id: 'income', name: 'Income', icon: 'wallet-outline', color: '#10B981', kind: 'income' },
-  { id: 'transfer', name: 'Transfer', icon: 'swap-horizontal-outline', color: '#22D3EE', kind: 'transfer' },
+  { id: 'food', name: 'Food & Dining', short: 'Food', icon: 'restaurant-outline', color: '#60A5FA', kind: 'expense' },
+  { id: 'shopping', name: 'Shopping', short: 'Shop', icon: 'bag-handle-outline', color: '#FB7185', kind: 'expense' },
+  { id: 'transport', name: 'Transport', short: 'Travel', icon: 'car-outline', color: '#FDBA74', kind: 'expense' },
+  { id: 'utilities', name: 'Utilities', short: 'Bills', icon: 'bulb-outline', color: '#64748B', kind: 'expense' },
+  { id: 'entertainment', name: 'Entertainment', short: 'Fun', icon: 'film-outline', color: '#818CF8', kind: 'expense' },
+  { id: 'health', name: 'Health', short: 'Health', icon: 'medkit-outline', color: '#34D399', kind: 'expense' },
+  { id: 'housing', name: 'Housing', short: 'Home', icon: 'home-outline', color: '#A78BFA', kind: 'expense' },
+  { id: 'other', name: 'Others', short: 'General', icon: 'ellipsis-horizontal', color: '#94A3B8', kind: 'expense' },
+  { id: 'income', name: 'Income', short: 'Salary', icon: 'wallet-outline', color: '#10B981', kind: 'income' },
+  { id: 'transfer', name: 'Transfer', short: 'Move', icon: 'swap-horizontal-outline', color: '#22D3EE', kind: 'transfer' },
 ];
 
 export function getCategory(idOrName: string): Category {

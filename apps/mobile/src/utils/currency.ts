@@ -12,8 +12,12 @@ export function formatINR(
   return withSymbol ? `₹${formatted}` : formatted;
 }
 
-export function formatINRSigned(amount: number, type: 'income' | 'expense' | 'transfer'): string {
-  const body = formatINR(Math.abs(amount));
+export function formatINRSigned(
+  amount: number,
+  type: 'income' | 'expense' | 'transfer',
+  fractionDigits?: number
+): string {
+  const body = formatINR(Math.abs(amount), true, fractionDigits);
   if (type === 'income') return `+${body}`;
   if (type === 'transfer') return body;
   return `−${body}`;

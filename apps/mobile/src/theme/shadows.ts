@@ -10,16 +10,16 @@ export const lightShadows: ShadowTokens = {
   card: Platform.select({
     ios: {
       shadowColor: '#0F172A',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.06,
-      shadowRadius: 12,
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.1,
+      shadowRadius: 18,
     },
-    android: { elevation: 2 },
+    android: { elevation: 5 },
     default: {
       shadowColor: '#0F172A',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.06,
-      shadowRadius: 12,
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.1,
+      shadowRadius: 18,
     },
   }) as ViewStyle,
   fab: Platform.select({
@@ -55,7 +55,21 @@ export const lightShadows: ShadowTokens = {
 };
 
 export const darkShadows: ShadowTokens = {
-  card: {},
+  card: Platform.select({
+    ios: {
+      shadowColor: '#000000',
+      shadowOffset: { width: 0, height: 10 },
+      shadowOpacity: 0.35,
+      shadowRadius: 18,
+    },
+    android: { elevation: 6 },
+    default: {
+      shadowColor: '#000000',
+      shadowOffset: { width: 0, height: 10 },
+      shadowOpacity: 0.35,
+      shadowRadius: 18,
+    },
+  }) as ViewStyle,
   fab: Platform.select({
     ios: {
       shadowColor: '#6C5CE7',

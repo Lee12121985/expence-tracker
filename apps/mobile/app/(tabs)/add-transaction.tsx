@@ -199,7 +199,7 @@ export default function AddTransactionScreen() {
       <PickerSheet
         visible={catOpen}
         title="Category"
-        options={cats.map((c) => ({ id: c.id, label: c.name }))}
+        options={cats.map((c) => ({ id: c.id, label: c.name, category: c.id }))}
         onSelect={setCategory}
         onClose={() => setCatOpen(false)}
       />
