@@ -72,13 +72,11 @@ export default function AnalyticsScreen() {
         <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
       ) : (
         <>
-          {summary && (
-            <MoodMascot
-              transactionCount={summary.transaction_count}
-              netBalance={summary.net_balance ?? 0}
-              totalExpenses={summary.total_expenses}
-            />
-          )}
+          <MoodMascot
+            transactionCount={summary?.transaction_count ?? 0}
+            netBalance={summary?.net_balance ?? 0}
+            totalExpenses={summary?.total_expenses ?? 0}
+          />
           <PieChartCard title="Spending by category" data={pieData} />
           <BarChartCard title="Daily spending" labels={labels} values={values} />
 

@@ -36,6 +36,9 @@ export default function ImportScreen() {
   if (Platform.OS !== 'android') {
     return (
       <View style={styles.container}>
+        <View style={styles.hero}>
+          <AnimatedEmoji emoji="📥" size={48} idle bounceOnMount />
+        </View>
         <Text style={styles.warn}>
           SMS import is Android-only. Use a physical device or emulator with bank SMS.
         </Text>
