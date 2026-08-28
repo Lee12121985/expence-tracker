@@ -107,7 +107,7 @@ export default function DashboardScreen() {
             <Text style={styles.chartTitle}>Spending Overview</Text>
             <TimeFilter label="This Month" />
           </View>
-          <SpendingChart points={SPENDING_SERIES} highlight={Math.round(expense)} />
+          <SpendingChart points={SPENDING_SERIES} highlight={Math.floor(expense)} />
         </View>
 
         <View style={styles.shortcuts}>

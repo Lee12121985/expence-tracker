@@ -63,14 +63,14 @@ export function StatCard({ label, amount, changePct, variant, onPress }: Props) 
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${label} ${formatINR(Math.round(amount))}`}
+      accessibilityLabel={`${label} ${formatINR(Math.floor(amount))}`}
       style={({ pressed }) => [styles.card, { opacity: pressed ? 0.85 : 1 }]}
     >
       <View style={styles.top}>
         <Text style={styles.label}>{label}</Text>
         <Ionicons name="chevron-forward" size={14} color={accent} />
       </View>
-      <Text style={styles.amount}>{formatINR(Math.round(amount))}</Text>
+      <Text style={styles.amount}>{formatINR(Math.floor(amount))}</Text>
       <View style={styles.bottom}>
         <Ionicons
           name={isIncome ? 'arrow-up' : 'arrow-down'}
