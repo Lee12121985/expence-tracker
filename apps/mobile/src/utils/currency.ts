@@ -1,16 +1,14 @@
-const INR = new Intl.NumberFormat('en-IN', {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 0,
-});
-
-const INR_DEC = new Intl.NumberFormat('en-IN', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-export function formatINR(amount: number, withSymbol = true): string {
+export function formatINR(
+  amount: number,
+  withSymbol = true,
+  fractionDigits?: number
+): string {
   const abs = Math.abs(amount);
-  const formatted = Number.isInteger(amount) ? INR.format(abs) : INR_DEC.format(abs);
+  const digits = fractionDigits ?? (Number.isInteger(amount) ? 0 : 2);
+  const formatted = new Intl.NumberFormat('en-IN', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(abs);
   return withSymbol ? `₹${formatted}` : formatted;
 }
 

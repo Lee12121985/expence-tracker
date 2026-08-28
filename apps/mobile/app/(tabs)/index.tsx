@@ -16,7 +16,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { radius } from '@/theme/radius';
 
 export default function DashboardScreen() {
-  const { colors, spacing, shadows, typography } = useTheme();
+  const { colors, shadows, typography } = useTheme();
   const { thisMonth, previousMonth, transactions } = useTransactions();
   const router = useRouter();
   const [hidden, setHidden] = useState(false);
@@ -44,33 +44,33 @@ export default function DashboardScreen() {
   const styles = useMemo(
     () =>
       StyleSheet.create({
-        stats: { flexDirection: 'row', gap: 12, marginBottom: 16 },
+        stats: { flexDirection: 'row', gap: 10, marginBottom: 12 },
         card: {
           backgroundColor: colors.surface,
           borderRadius: radius.lg,
-          padding: 16,
+          padding: 12,
           borderWidth: 1,
           borderColor: colors.border,
-          marginBottom: 16,
+          marginBottom: 12,
           ...shadows.card,
         },
         chartHead: {
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          marginBottom: 8,
+          marginBottom: 4,
         },
-        chartTitle: { ...typography.h3, color: colors.text },
-        shortcuts: { flexDirection: 'row', gap: 10, marginBottom: 8 },
+        chartTitle: { ...typography.h3, color: colors.text, fontSize: 15 },
+        shortcuts: { flexDirection: 'row', gap: 8, marginBottom: 12 },
         shortcut: {
           flex: 1,
-          height: 40,
+          height: 32,
           borderRadius: radius.md,
           backgroundColor: colors.surfaceMuted,
           alignItems: 'center',
           justifyContent: 'center',
         },
-        shortcutText: { ...typography.caption, color: colors.primary, fontWeight: '600' },
+        shortcutText: { ...typography.caption, color: colors.primary, fontWeight: '600', fontSize: 12 },
       }),
     [colors, shadows.card, typography]
   );
@@ -107,7 +107,7 @@ export default function DashboardScreen() {
             <Text style={styles.chartTitle}>Spending Overview</Text>
             <TimeFilter label="This Month" />
           </View>
-          <SpendingChart points={SPENDING_SERIES} highlight={expense} />
+          <SpendingChart points={SPENDING_SERIES} highlight={Math.round(expense)} />
         </View>
 
         <View style={styles.shortcuts}>
@@ -123,7 +123,6 @@ export default function DashboardScreen() {
         {recent.map((item) => (
           <TransactionItem key={item.id} item={item} dateMode="relative" />
         ))}
-        <View style={{ height: spacing.lg }} />
       </Screen>
     </View>
   );

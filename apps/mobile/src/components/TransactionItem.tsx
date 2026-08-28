@@ -24,8 +24,8 @@ export function TransactionItem({ item, onPress, dateMode = 'short' }: Props) {
         row: {
           flexDirection: 'row',
           alignItems: 'center',
-          paddingVertical: 12,
-          minHeight: 64,
+          paddingVertical: 10,
+          minHeight: 56,
         },
         mid: { flex: 1, marginLeft: 12, marginRight: 8 },
         merchant: { ...typography.bodyMedium, color: colors.text, fontSize: 15, fontWeight: '600' },
@@ -50,7 +50,7 @@ export function TransactionItem({ item, onPress, dateMode = 'short' }: Props) {
       accessibilityLabel={`${item.merchant}, ${cat.name}, ${formatINRSigned(item.amount, item.type)}`}
       style={({ pressed }) => [styles.row, { opacity: pressed ? 0.7 : 1 }]}
     >
-      <CategoryIcon category={item.category} merchant={item.merchant} />
+      <CategoryIcon category={item.category} merchant={item.merchant} size={40} />
       <View style={styles.mid}>
         <Text style={styles.merchant} numberOfLines={1}>
           {item.merchant}

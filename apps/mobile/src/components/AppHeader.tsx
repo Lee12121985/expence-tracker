@@ -21,22 +21,22 @@ export function AppHeader({ variant = 'inner', title, onBack, right, onBell }: P
     () =>
       StyleSheet.create({
         wrap: {
-          paddingTop: Math.max(insets.top, 12),
+          paddingTop: Math.max(insets.top, 10),
           paddingHorizontal: spacing.screen,
-          paddingBottom: 12,
+          paddingBottom: 8,
           backgroundColor: colors.background,
         },
         row: {
           flexDirection: 'row',
           alignItems: 'center',
-          minHeight: 44,
+          minHeight: 40,
         },
         brand: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
         wordmark: {
           ...typography.label,
           color: colors.text,
-          fontSize: 13,
-          letterSpacing: 1.4,
+          fontSize: 12,
+          letterSpacing: 1.6,
           fontWeight: '700',
           textTransform: 'uppercase',
         },
@@ -49,9 +49,9 @@ export function AppHeader({ variant = 'inner', title, onBack, right, onBell }: P
         side: { width: 80, flexDirection: 'row', alignItems: 'center' },
         sideRight: { width: 80, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' },
         avatar: {
-          width: 36,
-          height: 36,
-          borderRadius: 18,
+          width: 32,
+          height: 32,
+          borderRadius: 16,
           backgroundColor: colors.primaryMuted,
           alignItems: 'center',
           justifyContent: 'center',

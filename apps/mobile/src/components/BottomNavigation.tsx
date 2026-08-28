@@ -43,9 +43,9 @@ export function BottomNavigation({ state, navigation }: TabBarProps) {
         row: {
           height: layout.tabBarHeight,
           flexDirection: 'row',
-          alignItems: 'flex-end',
+          alignItems: 'center',
           justifyContent: 'space-between',
-          paddingHorizontal: 8,
+          paddingHorizontal: 4,
         },
         side: { flex: 1, flexDirection: 'row' },
         item: {
@@ -71,7 +71,7 @@ export function BottomNavigation({ state, navigation }: TabBarProps) {
           backgroundColor: colors.primary,
           alignItems: 'center',
           justifyContent: 'center',
-          marginTop: -18,
+          marginTop: -16,
           ...shadows.fab,
         },
       }),
@@ -90,7 +90,7 @@ export function BottomNavigation({ state, navigation }: TabBarProps) {
         accessibilityLabel={tab.label}
         style={({ pressed }) => [styles.item, { opacity: pressed ? 0.7 : 1 }]}
       >
-        <Ionicons name={focused ? tab.iconActive : tab.icon} size={22} color={color} />
+        <Ionicons name={focused ? tab.iconActive : tab.icon} size={20} color={color} />
         <Text style={[styles.label, { color }]}>{tab.label}</Text>
       </Pressable>
     );
@@ -113,7 +113,7 @@ export function BottomNavigation({ state, navigation }: TabBarProps) {
               },
             ]}
           >
-            <Ionicons name="add" size={30} color={colors.fabIcon} />
+            <Ionicons name="add" size={28} color={colors.fabIcon} />
           </Pressable>
         </View>
         <View style={styles.side}>{right.map(renderItem)}</View>

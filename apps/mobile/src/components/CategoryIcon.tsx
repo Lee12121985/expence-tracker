@@ -100,7 +100,7 @@ export function BrandMark({ size = 28 }: { size?: number }) {
       style={{
         width: size,
         height: size,
-        borderRadius: size * 0.28,
+        borderRadius: size / 2,
         backgroundColor: colors.primary,
         alignItems: 'center',
         justifyContent: 'center',

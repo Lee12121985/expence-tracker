@@ -17,8 +17,8 @@ export function Screen({ children, scroll = true, padded = true, style, withTabB
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const bottomPad =
-    (withTabBar ? layout.tabBarHeight + Math.max(insets.bottom, 8) + 28 : Math.max(insets.bottom, 8)) +
-    16;
+    (withTabBar ? layout.tabBarHeight + Math.max(insets.bottom, 8) + 36 : Math.max(insets.bottom, 8)) +
+    8;
 
   const styles = useMemo(
     () =>

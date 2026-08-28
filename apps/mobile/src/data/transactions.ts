@@ -13,8 +13,7 @@ export type Transaction = {
 
 /**
  * Seeded so April 2025 totals match the reference:
- * Income ₹2,35,450 · Expenses ₹89,769 · Balance ₹1,45,681
- * (50 paise stored on a rounding adjustment below to hit ₹1,45,680.50)
+ * Income ₹2,35,450 · Expenses ₹89,769.50 · Balance ₹1,45,680.50
  */
 export const DEMO_TRANSACTIONS: Transaction[] = [
   // April 2025 — visible list + dashboard recents
@@ -60,7 +59,7 @@ export const DEMO_TRANSACTIONS: Transaction[] = [
     category: 'income',
     amount: 85000,
     type: 'income',
-    date: '2025-04-28',
+    date: '2025-04-29',
     paymentMethod: 'hdfc',
   },
   {
@@ -85,7 +84,7 @@ export const DEMO_TRANSACTIONS: Transaction[] = [
     id: 'tx-power-25',
     merchant: 'Electricity Bill',
     category: 'utilities',
-    amount: 1240,
+    amount: 1240.5,
     type: 'expense',
     date: '2025-04-25',
     paymentMethod: 'hdfc',

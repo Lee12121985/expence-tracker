@@ -18,10 +18,10 @@ export function SectionHeader({ title, actionLabel, onAction }: Props) {
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          marginBottom: 10,
+          marginBottom: 6,
         },
-        title: { ...typography.h3, color: colors.text, fontSize: 16 },
-        action: { ...typography.bodyMedium, color: colors.primary, fontWeight: '600' },
+        title: { ...typography.h3, color: colors.text, fontSize: 15 },
+        action: { ...typography.bodyMedium, color: colors.primary, fontWeight: '600', fontSize: 13 },
       }),
     [colors, typography]
   );

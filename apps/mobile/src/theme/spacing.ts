@@ -11,11 +11,11 @@ export const spacing = {
 } as const;
 
 export const layout = {
-  tabBarHeight: 64,
-  fabSize: 56,
+  tabBarHeight: 58,
+  fabSize: 54,
   headerIcon: 40,
-  avatar: 36,
-  categoryIcon: 44,
+  avatar: 32,
+  categoryIcon: 40,
   minTouch: 44,
-  chartHeight: 188,
+  chartHeight: 148,
 } as const;

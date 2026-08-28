@@ -17,11 +17,11 @@ type Props = {
 
 function MiniSpark({ color, up }: { color: string; up: boolean }) {
   const d = up
-    ? 'M2 14 L8 10 L13 12 L22 4 L26 6'
-    : 'M2 6 L8 8 L13 7 L18 12 L26 10';
+    ? 'M1 16 L7 11 L12 13 L20 4 L27 7'
+    : 'M1 6 L8 8 L13 7 L19 14 L27 11';
   return (
-    <Svg width={28} height={18} viewBox="0 0 28 18">
-      <Path d={d} stroke={color} strokeWidth={1.8} fill="none" strokeLinecap="round" />
+    <Svg width={32} height={20} viewBox="0 0 28 18">
+      <Path d={d} stroke={color} strokeWidth={1.6} fill="none" strokeLinecap="round" />
     </Svg>
   );
 }
@@ -29,7 +29,7 @@ function MiniSpark({ color, up }: { color: string; up: boolean }) {
 export function StatCard({ label, amount, changePct, variant, onPress }: Props) {
   const { colors, typography } = useTheme();
   const isIncome = variant === 'income';
-  const accent = isIncome ? colors.cyan : colors.warning;
+  const accent = isIncome ? colors.success : colors.warning;
   const surface = isIncome ? colors.incomeSurface : colors.expenseSurface;
   const changeColor = isIncome ? colors.success : colors.warning;
 
@@ -40,14 +40,21 @@ export function StatCard({ label, amount, changePct, variant, onPress }: Props) 
           flex: 1,
           backgroundColor: surface,
           borderRadius: radius.lg,
-          padding: 14,
-          minHeight: 96,
+          paddingVertical: 12,
+          paddingHorizontal: 12,
         },
         top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-        label: { ...typography.caption, color: accent, fontWeight: '600' },
-        amount: { ...typography.numericMedium, color: colors.text, marginTop: 8, fontSize: 17 },
-        bottom: { flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 6 },
-        change: { ...typography.caption, color: changeColor, fontWeight: '600' },
+        label: { ...typography.caption, color: accent, fontWeight: '600', fontSize: 12 },
+        mid: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
+        amount: {
+          ...typography.numericMedium,
+          color: colors.text,
+          fontSize: 16,
+          lineHeight: 22,
+          flex: 1,
+        },
+        bottom: { flexDirection: 'row', alignItems: 'center', marginTop: 6, gap: 4 },
+        change: { ...typography.caption, color: changeColor, fontWeight: '600', fontSize: 11 },
       }),
     [accent, changeColor, colors.text, surface, typography]
   );
@@ -56,22 +63,22 @@ export function StatCard({ label, amount, changePct, variant, onPress }: Props) 
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${label} ${formatINR(amount)}`}
+      accessibilityLabel={`${label} ${formatINR(Math.round(amount))}`}
       style={({ pressed }) => [styles.card, { opacity: pressed ? 0.85 : 1 }]}
     >
       <View style={styles.top}>
         <Text style={styles.label}>{label}</Text>
-        <Ionicons name="chevron-forward" size={16} color={accent} />
+        <Ionicons name="chevron-forward" size={14} color={accent} />
       </View>
-      <Text style={styles.amount}>{formatINR(amount)}</Text>
+      <Text style={styles.amount}>{formatINR(Math.round(amount))}</Text>
       <View style={styles.bottom}>
         <Ionicons
           name={isIncome ? 'arrow-up' : 'arrow-down'}
-          size={12}
+          size={11}
           color={changeColor}
         />
         <Text style={styles.change}>
-          {Math.abs(changePct).toFixed(1)}%
+          {isIncome ? `+ ${Math.abs(changePct).toFixed(1)}%` : `${Math.abs(changePct).toFixed(1)}%`}
         </Text>
         <View style={{ marginLeft: 'auto' }}>
           <MiniSpark color={changeColor} up={isIncome} />

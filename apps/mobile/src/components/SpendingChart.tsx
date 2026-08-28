@@ -35,11 +35,11 @@ function catmullToBezier(pts: { x: number; y: number }[]): string {
 export function SpendingChart({ points, yMax = 100000, highlight }: Props) {
   const { colors, typography } = useTheme();
   const [width, setWidth] = useState(0);
-  const height = 188;
-  const padL = 32;
-  const padR = 12;
-  const padT = 28;
-  const padB = 28;
+  const height = 148;
+  const padL = 28;
+  const padR = 10;
+  const padT = 22;
+  const padB = 22;
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 
@@ -100,7 +100,7 @@ export function SpendingChart({ points, yMax = 100000, highlight }: Props) {
                 key={t.label}
                 d={`M ${padL} ${t.y} L ${width - padR} ${t.y}`}
                 stroke={colors.border}
-                strokeWidth={1}
+                strokeWidth={0.8}
               />
             ))}
             {geo.yTicks.map((t) => (
@@ -122,8 +122,8 @@ export function SpendingChart({ points, yMax = 100000, highlight }: Props) {
               fill="none"
               strokeLinecap="round"
             />
-            <Circle cx={geo.last.x} cy={geo.last.y} r={5} fill={colors.chartStroke} />
-            <Circle cx={geo.last.x} cy={geo.last.y} r={2.5} fill="#FFFFFF" />
+            <Circle cx={geo.last.x} cy={geo.last.y} r={4.5} fill={colors.chartStroke} />
+            <Circle cx={geo.last.x} cy={geo.last.y} r={2} fill="#FFFFFF" />
             {geo.mapped.map((p) => (
               <SvgText
                 key={p.label}
